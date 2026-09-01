@@ -449,9 +449,11 @@ endif
 package: $(BUILD_WINDRBD) $(BUILD_DRBD_UTILS)
 	$(call run,( cd inno-setup && $(WINE) "C:\Program Files (x86)\Inno Setup 5\iscc.exe" windrbd.iss /DWindrbdSource=.. /DWindrbdUtilsSource=..\\drbd-utils /DWindrbdDriverDirectory=$(DRIVER_DIR) /DArch=$(ARCH) $(EXTRA_ISCC_DEFINES)) > inno-setup.log 2>&1 || ( cat inno-setup.log && false ),SETUP,'windrbd (see inno-setup.log for logs)')
 	tail -n 2 inno-setup.log
+ifndef DRIVER_DIR
 	$(call run,( cp windrbd.sys inno-setup/$(FULL_VERSION).sys 2>/dev/null || : ),CP,inno-setup/$(FULL_VERSION).sys)
 ifdef USE_CLANG
 	$(call run,( cp windrbd.pdb inno-setup/$(FULL_VERSION).pdb 2>/dev/null || : ),CP,inno-setup/$(FULL_VERSION).pdb)
+endif
 endif
 
 docker:
@@ -477,6 +479,9 @@ upload: default
 
 upload-pulp: package
 	$(call run,inno-setup/upload-pulp.sh inno-setup/install-$(FULL_VERSION).exe,PULP,install-$(FULL_VERSION).exe)
+
+upload-pulp-release: package
+	$(call run,inno-setup/upload-pulp-release.sh inno-setup/install-$(FULL_VERSION).exe,PULP,install-$(FULL_VERSION).exe)
 
 # This now generates the cocci patched DRBD sources in drbd-tmp
 # subdirectory and also generates dependency files (*.d) for the
