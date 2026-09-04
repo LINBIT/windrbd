@@ -740,6 +740,8 @@ extern void init_crc32c();
 extern void crypto_algapi_init();
 extern int libcrc32c_mod_init();
 extern int libcrc32c_mod_fini();
+extern int md5_mod_init();
+extern int md5_mod_fini();
 extern int hmac_module_init(void);
 extern int hmac_module_exit(void);
 
@@ -753,6 +755,7 @@ void init_crypto(void)
 	init_crc32();
 	init_crc32c();
 	libcrc32c_mod_init();
+	md5_mod_init();
 	hmac_module_init();
 	/* add more initializers here */
 }
@@ -760,6 +763,7 @@ void init_crypto(void)
 void shutdown_crypto(void)
 {
 	libcrc32c_mod_fini();
+	md5_mod_fini();
 	hmac_module_exit();
 }
 
