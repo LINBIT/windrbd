@@ -322,6 +322,31 @@ static int add_completion(struct send_page_completion_info *c)
 	return 0;
 }
 
+struct traffic_shape_parameters tc;
+
+static void shape_traffic(u64 bytes_to_transfer, struct traffic_shape *t)
+{
+	if (!tc.enabled)
+		return;
+
+	if (t->last_epoch == 0 || t->last_epoch+tc.epoch_length < jiffies) {
+		t->last_epoch = jiffies;
+		t->bytes_tranferred_in_this_epoch = bytes_to_transfer;
+		return;
+	}
+
+	if (t->bytes_tranferred_in_this_epoch > tc.bytes_per_epoch) {
+		jiffies_t j = jiffies - t->last_epoch;
+		if (j > 0)
+{
+printk("shaping traffic .. sleeing %d ms\n", j);
+			msleep(j);
+}
+		return;
+	}
+	t->bytes_tranferred_in_this_epoch += bytes_to_transfer;
+}
+
 static void have_sent(struct socket *socket, size_t length)
 {
 	KIRQL flags;
@@ -1091,6 +1116,8 @@ static ssize_t do_send(struct socket *socket, void *buf, int len, struct page *p
 			NULL,
 			Irp);
 	} else {
+		shape_traffic(len, &socket->send_tc);
+
 		status = ((PWSK_PROVIDER_CONNECTION_DISPATCH) socket->wsk_socket->Dispatch)->WskSend(
 			socket->wsk_socket,
 			WskBuffer,
@@ -1284,6 +1311,8 @@ out:
 	if (BytesReceived < 0 && BytesReceived != -EINTR && BytesReceived != -EAGAIN && BytesReceived != -ERESTARTSYS) {
 		socket->error_status = BytesReceived;
 	}
+	if (BytesReceived > 0)
+		shape_traffic(BytesReceived, &socket->receive_tc);
 	return BytesReceived;
 }
 
@@ -1754,6 +1783,11 @@ static int sock_create_linux_socket(struct socket **out, unsigned short type)
 	socket->sk->sk_state_change = wsk_sock_state_change;
 	socket->sk->sk_write_space = wsk_sock_write_space;
 	rwlock_init(&socket->sk->sk_callback_lock);
+
+	socket->send_tc.last_epoch = 0;
+	socket->send_tc.bytes_tranferred_in_this_epoch = 0;
+	socket->receive_tc.last_epoch = 0;
+	socket->receive_tc.bytes_tranferred_in_this_epoch = 0;
 
 	if (socket->receiver_cache_enabled) {
 		socket->receive_thread_should_run = true;

@@ -108,6 +108,22 @@ struct msghdr {
 
 struct _WSK_SOCKET;
 
+typedef unsigned long jiffies_t;
+
+struct traffic_shape_parameters {
+        bool enabled;
+        jiffies_t delay;
+        jiffies_t epoch_length;
+        u64 bytes_per_epoch;
+};
+
+extern struct traffic_shape_parameters tc;
+
+struct traffic_shape {
+        jiffies_t last_epoch;
+        u64 bytes_tranferred_in_this_epoch;
+};
+
 #define RECEIVE_BUFFER_DEFAULT_SIZE (128*1024)
 
 struct socket {
@@ -163,6 +179,8 @@ struct socket {
 	struct wait_queue_head send_waitqueue;
 
 	bool about_to_close;
+
+	struct traffic_shape send_tc, receive_tc;
 };
 
 /* TODO: implement this: */

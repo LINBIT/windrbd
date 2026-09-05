@@ -1970,6 +1970,27 @@ static void drbd_fault_injection(int argc, const char ** argv)
 
 #endif
 
+static void enable_traffic_shaper(int argc, const char ** argv)
+{
+	if (argc != 4) {
+		printk("Usage: enable_traffic_shaper <delay-ms> <epoch-ms> <max-bytes-per-epoch>\n");
+		return;
+	}
+	tc.delay = atoi(argv[1]);
+	tc.epoch_length = atoi(argv[2]);
+	tc.bytes_per_epoch = atoi(argv[3]);
+	tc.enabled = true;
+}
+
+static void disable_traffic_shaper(int argc, const char ** argv)
+{
+	if (argc != 1) {
+		printk("Usage: disable_traffic_shaper\n");
+		return;
+	}
+	tc.enabled = false;
+}
+
 void test_main(const char *arg)
 {
 	char *arg_mutable, *s;
@@ -2069,6 +2090,10 @@ void test_main(const char *arg)
 		test_minus_max_long_long(argc, argv);
 	if (strcmp(argv[0], "completion_test") == 0)
 		completion_test(argc, argv);
+	if (strcmp(argv[0], "enable_traffic_shaper") == 0)
+		enable_traffic_shaper(argc, argv);
+	if (strcmp(argv[0], "disable_traffic_shaper") == 0)
+		disable_traffic_shaper(argc, argv);
 #ifdef CONFIG_DRBD_FAULT_INJECTION
 	if (strcmp(argv[0], "drbd_fault_injection") == 0)
 		drbd_fault_injection(argc, argv);
