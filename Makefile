@@ -4,6 +4,10 @@ default: $(DEFAULT)
 
 SHELL=/bin/bash
 
+ifndef USE_GCC
+USE_CLANG ?= 1
+endif
+
 # default: windrbd.sys
 # If you have your dev env set up on the host you can try
 # to build without docker container: to set it up the
