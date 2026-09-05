@@ -1980,6 +1980,8 @@ static void enable_traffic_shaper(int argc, const char ** argv)
 	tc.epoch_length = atoi(argv[2]);
 	tc.bytes_per_epoch = atoi(argv[3]);
 	tc.enabled = true;
+
+	printk("Enabled traffic shaper. Bandwidth limit is %lld bytes every %d milliseconds. Delay is %d\n", tc.bytes_per_epoch, tc.epoch_length, tc.delay);
 }
 
 static void disable_traffic_shaper(int argc, const char ** argv)
@@ -1989,6 +1991,7 @@ static void disable_traffic_shaper(int argc, const char ** argv)
 		return;
 	}
 	tc.enabled = false;
+	printk("Disabled traffic shaper\n");
 }
 
 void test_main(const char *arg)
