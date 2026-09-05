@@ -1374,6 +1374,9 @@ int kernel_recvmsg(struct socket *socket, struct msghdr *msg, struct kvec *vec,
 	int ret;
 	LONG_PTR timeout, remaining_time;
 
+	if (wsk_state != WSK_INITIALIZED || !socket || !socket->wsk_socket || !vec || vec[0].iov_base == NULL || ((int) vec[0].iov_len == 0))
+		return -EINVAL;
+
 	if (KeGetCurrentIrql() == PASSIVE_LEVEL) {
 		if (!socket->have_printed_status) {
 			if (!socket->receiver_cache_enabled)
@@ -1393,9 +1396,6 @@ int kernel_recvmsg(struct socket *socket, struct msghdr *msg, struct kvec *vec,
 			dump_packet(vec[0].iov_base, ret);
 		return ret;
 	}
-
-	if (wsk_state != WSK_INITIALIZED || !socket || !socket->wsk_socket || !vec || vec[0].iov_base == NULL || ((int) vec[0].iov_len == 0))
-		return -EINVAL;
 
 	if (num != 1)
 		return -EOPNOTSUPP;
