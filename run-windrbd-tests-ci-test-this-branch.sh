@@ -17,9 +17,9 @@ export DRBD_VERSION=9.2.19
 export DRBD_UTILS_VERSION=9.0.0.latest-*
 # export SKIP_PULL=true
 # for cross_platform:
-export PULL_WINDOWS_AND_LINUX=true
+# export PULL_WINDOWS_AND_LINUX=true
 # for windows only tests:
-# export PULL_WINDOWS_ONLY=true
+export PULL_WINDOWS_ONLY=true
 # export LINBIT_CI_MAX_CPUS=3
 # This is required for the connect-5 test: else we get failures
 # export LINBIT_CI_MAX_CPUS=5
