@@ -1994,6 +1994,18 @@ static void disable_traffic_shaper(int argc, const char ** argv)
 	printk("Disabled traffic shaper\n");
 }
 
+static void msleep_interruptible_test(int argc, const char ** argv)
+{
+	if (argc != 2) {
+		printk("Usage: msleep_interruptible_test <ms>\n");
+		return;
+	}
+	int ms = atoi(argv[1]);
+	printk("into msleep_interruptible ...\n");
+	msleep_interruptible(ms);
+	printk("out of msleep_interruptible ...\n");
+}
+
 void test_main(const char *arg)
 {
 	char *arg_mutable, *s;
@@ -2097,6 +2109,8 @@ void test_main(const char *arg)
 		enable_traffic_shaper(argc, argv);
 	if (strcmp(argv[0], "disable_traffic_shaper") == 0)
 		disable_traffic_shaper(argc, argv);
+	if (strcmp(argv[0], "msleep_interruptible") == 0)
+		msleep_interruptible_test(argc, argv);
 #ifdef CONFIG_DRBD_FAULT_INJECTION
 	if (strcmp(argv[0], "drbd_fault_injection") == 0)
 		drbd_fault_injection(argc, argv);
