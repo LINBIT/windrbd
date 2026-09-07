@@ -139,6 +139,11 @@ LONG_PTR schedule_timeout_uninterruptible_debug(LONG_PTR timeout, const char *fi
 	return ll_schedule_debug(timeout, 0, TASK_UNINTERRUPTIBLE, file, line, func);
 }
 
+unsigned long msleep_interruptible(unsigned int msecs)
+{
+	return schedule_timeout(msecs);
+}
+
 	/* TODO: no locks? Assumes that current is always (1) valid and
 	 * (2) unique.
 	 */
