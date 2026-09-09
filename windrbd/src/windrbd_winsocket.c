@@ -342,10 +342,12 @@ static void shape_traffic(u64 bytes_to_transfer, struct traffic_shape *t)
 
 	if (t->bytes_tranferred_in_this_epoch > tc.bytes_per_epoch) {
 		jiffies_t j = jiffies - t->last_epoch;
-		if (j > 0) {
-			printk("shaping traffic .. sleeing %d ms\n", j);
-			msleep(j);
+		if (j >= 0 && j < tc.epoch_length) {
+			printk("shaping traffic .. sleeping %d ms\n", tc.epoch_length - j);
+			msleep(tc.epoch_length - j);
 		}
+		t->last_epoch = jiffies;
+		t->bytes_tranferred_in_this_epoch = bytes_to_transfer;
 		return;
 	}
 	t->bytes_tranferred_in_this_epoch += bytes_to_transfer;
