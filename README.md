@@ -253,6 +253,7 @@ Version history
  * 1.1.20 (April 1, 2025): Fixed adding volumes while connected
  * 1.1.21 (August 6, 2025): Log rotation for user mode services
  * 1.1.22 (September 1, 2025): Flush registry at the end of install/remove bus device
+ * 1.1.23 (March 18, 2026): Fixed a BSOD when reading starts past the device
  * 1.2.0-rc1 (Aug 14, 2023): Compile with gcc. Don't use 1.2.0-rc's in production.
  * 1.2.0-rc2 (Sep 12, 2023): Build everything within a docker container (WinDRBD, drbd-utils, ...)
  * 1.2.0-rc3 (Sep 20, 2023): Fix for BSOD on Primary, ReactOS support
