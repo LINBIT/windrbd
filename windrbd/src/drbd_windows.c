@@ -1543,6 +1543,8 @@ static int make_flush_request(struct bio *bio)
 	return 0;
 }
 
+unsigned long global_disk_delay = 0;
+
 static int windrbd_generic_make_request(struct bio *bio, bool single_request)
 {
 	NTSTATUS status;
@@ -1653,6 +1655,9 @@ static int windrbd_generic_make_request(struct bio *bio, bool single_request)
 
 	atomic_inc(&bio->bi_bdev->num_irps_pending);
 	part_stat_add(bio->bi_bdev, sectors[io == IRP_MJ_READ ? STAT_READ : STAT_WRITE], the_size / 512);
+
+	if (global_disk_delay > 0)
+		msleep(global_disk_delay);
 
 	bio->where_i_am = "calling backing dev driver";
 	status = IoCallDriver(bio->bi_bdev->windows_device, bio->bi_irps[bio->bi_this_request]);
