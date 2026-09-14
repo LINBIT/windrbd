@@ -2018,6 +2018,17 @@ static void set_global_disk_delay(int argc, const char ** argv)
 	printk("set global disk delay to %lu milliseconds\n", global_disk_delay);
 }
 
+static void suspend_backing_devices(int argc, const char ** argv)
+{
+	if (argc != 2) {
+		printk("Usage: suspend_backing_devices <0|1>\n");
+		return;
+	}
+	bool flag = atoi(argv[1]);
+	set_suspend_backing_device(flag);
+	printk("%s suspend backing devices\n", flag ? "Set" : "Unset");
+}
+
 void test_main(const char *arg)
 {
 	char *arg_mutable, *s;
@@ -2125,6 +2136,8 @@ void test_main(const char *arg)
 		msleep_interruptible_test(argc, argv);
 	if (strcmp(argv[0], "set_global_disk_delay") == 0)
 		set_global_disk_delay(argc, argv);
+	if (strcmp(argv[0], "suspend_backing_devices") == 0)
+		suspend_backing_devices(argc, argv);
 #ifdef CONFIG_DRBD_FAULT_INJECTION
 	if (strcmp(argv[0], "drbd_fault_injection") == 0)
 		drbd_fault_injection(argc, argv);

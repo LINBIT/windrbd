@@ -681,6 +681,9 @@ static struct wait_queue_head bios_to_be_freed_event;
 static bool free_bios_thread_should_run;
 static struct task_struct *free_bios_thread;
 
+static struct wait_queue_head suspended_event;
+static bool suspended;
+
 	/* That just puts to bio on the to_be_freed list. Reason
 	 * is that free_mdl...() must not run at IRQL > PASSIVE_LEVEL
 	 */
@@ -764,6 +767,18 @@ void init_free_bios(void)
 	free_bios_thread = kthread_run(free_bios_thread_fn, NULL, "free_bios");
 	if (free_bios_thread == NULL)
 		printk("Warning: could not start free_bios thread, bios will not be freed.\n");
+}
+
+void init_suspend_backing_device(void)
+{
+	init_waitqueue_head(&suspended_event);
+	suspended = false;
+}
+
+void set_suspend_backing_device(bool flag)
+{
+	suspended = flag;
+	wake_up(&suspended_event);
 }
 
 	/* Call this only when driver should be unloaded. */
@@ -1658,6 +1673,7 @@ static int windrbd_generic_make_request(struct bio *bio, bool single_request)
 
 	if (global_disk_delay > 0)
 		msleep(global_disk_delay);
+	wait_event(suspended_event, !suspended);	/* TODO: and being closed */
 
 	bio->where_i_am = "calling backing dev driver";
 	status = IoCallDriver(bio->bi_bdev->windows_device, bio->bi_irps[bio->bi_this_request]);

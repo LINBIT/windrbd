@@ -263,6 +263,7 @@ NTSTATUS __attribute__((stdcall)) DriverEntry(IN PDRIVER_OBJECT DriverObject, IN
 
 	init_transport();
 	init_free_bios();
+	init_suspend_backing_device();
 
 	make_me_a_windrbd_thread("driver-init");
 	sudo();

@@ -193,4 +193,8 @@ void PrintfSerial(char *fmt, ...);
 void init_crypto(void);
 void shutdown_crypto(void);
 
+/* suspend backing device I/O */
+void init_suspend_backing_device(void);
+void set_suspend_backing_device(bool flag);
+
 #endif
