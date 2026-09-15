@@ -1673,7 +1673,12 @@ static int windrbd_generic_make_request(struct bio *bio, bool single_request)
 
 	if (global_disk_delay > 0)
 		msleep(global_disk_delay);
-	wait_event(suspended_event, !suspended);	/* TODO: and being closed */
+
+	if (suspended) {
+		printk("I/O on backing device suspended!\n");
+		wait_event(suspended_event, !suspended);
+		printk("Resuming I/O on backing device!\n");
+	}
 
 	bio->where_i_am = "calling backing dev driver";
 	status = IoCallDriver(bio->bi_bdev->windows_device, bio->bi_irps[bio->bi_this_request]);
