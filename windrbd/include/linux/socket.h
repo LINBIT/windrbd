@@ -124,6 +124,13 @@ struct traffic_shape {
         u64 bytes_tranferred_in_this_epoch;
 };
 
+struct firewall_rule {
+	void *data;
+	size_t data_len;
+	bool is_output;
+	char *peer_address;	/* unimplemented */
+};
+
 #define RECEIVE_BUFFER_DEFAULT_SIZE (128*1024)
 
 struct socket {

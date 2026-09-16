@@ -353,6 +353,69 @@ static void shape_traffic(u64 bytes_to_transfer, struct traffic_shape *t)
 	t->bytes_tranferred_in_this_epoch += bytes_to_transfer;
 }
 
+/* TODO: later this could be a list */
+static struct firewall_rule the_firewall;
+static bool firewall_enabled = false;
+static struct wait_queue_head firewall_event;
+
+static bool rule_matches(void *data, size_t data_len, bool is_output)
+{
+	ssize_t i, j;
+
+	if (!firewall_enabled)
+		return false;
+
+	if (the_firewall.is_output != is_output)
+		return false;
+
+	if (data_len < the_firewall.data_len)
+		return false;
+
+	if (the_firewall.data_len == 0)
+		return false;
+
+	/* Very simple memmem(): don't think it exists in NT kernel ... */
+	for (i=0; i<=data_len-the_firewall.data_len; i++) {
+		for (j=0; j<the_firewall.data_len; j++) {
+			if (((char*)data)[i+j] != ((char*)the_firewall.data)[j])
+				break;
+		}
+		if (j == the_firewall.data_len)
+			return true;
+	}
+	return false;
+}
+
+
+static void firewall(void *data, size_t data_len, bool is_output)
+{
+	if (rule_matches(data, data_len, is_output)) {
+		printk("firewall rule matches, suspending TCP/IP stream.\n");
+		wait_event(firewall_event, !rule_matches(data, data_len, is_output));
+		printk("firewall rule dropped, resuming TCP/IP stream.\n");
+	}
+}
+
+void enable_firewall(void *data, size_t data_len, bool is_output)
+{
+	if (firewall_enabled)
+		printk("Warning: firewall already enabled, overwriting settings.\nRight now only one rule supported.\n");
+
+	the_firewall.data = data;
+	the_firewall.data_len = data_len;
+	the_firewall.is_output = is_output;
+
+	firewall_enabled = true;
+
+	wake_up(&firewall_event);
+}
+
+void disable_firewall(void)
+{
+	firewall_enabled = false;
+	wake_up(&firewall_event);
+}
+
 static void have_sent(struct socket *socket, size_t length)
 {
 	KIRQL flags;
@@ -1123,6 +1186,7 @@ static ssize_t do_send(struct socket *socket, void *buf, int len, struct page *p
 			Irp);
 	} else {
 		shape_traffic(len, &socket->send_tc);
+		firewall(buf, len, true);
 
 		status = ((PWSK_PROVIDER_CONNECTION_DISPATCH) socket->wsk_socket->Dispatch)->WskSend(
 			socket->wsk_socket,
@@ -1317,8 +1381,10 @@ out:
 	if (BytesReceived < 0 && BytesReceived != -EINTR && BytesReceived != -EAGAIN && BytesReceived != -ERESTARTSYS) {
 		socket->error_status = BytesReceived;
 	}
-	if (BytesReceived > 0)
+	if (BytesReceived > 0) {
 		shape_traffic(BytesReceived, &socket->receive_tc);
+		firewall(vec[0].iov_base, BytesReceived, false);
+	}
 	return BytesReceived;
 }
 
@@ -2004,6 +2070,7 @@ NTSTATUS windrbd_init_wsk(void)
 
 	spin_lock_init(&completions_lock);
 	KeInitializeEvent(&net_initialized_event, NotificationEvent, FALSE);
+	init_waitqueue_head(&firewall_event);
 
 	status = windrbd_create_windows_thread(windrbd_init_wsk_thread, NULL, &init_wsk_thread);
 
