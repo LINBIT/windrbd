@@ -2029,6 +2029,88 @@ static void suspend_backing_devices(int argc, const char ** argv)
 	printk("%s suspend backing devices\n", flag ? "Set" : "Unset");
 }
 
+static bool hex_digit_to_int(char c, int *val)
+{
+	if (c >= '0' && c <= '9') {
+		*val = c-'0';
+		return true;
+	}
+	c = toupper(c);
+	if (c >= 'A' && c <= 'F') {
+		*val = c-'A'+10;
+		return true;
+	}
+	return false;
+}
+
+/* Caller must not free the returned buffer, enable_firewall() keeps
+ * a reference to it.
+ */
+static void *hex_pattern_to_bin(const char *hex, size_t *bin_len)
+{
+	size_t hex_len, i;
+	unsigned char *buf;
+	int hi, lo;
+
+	hex_len = strlen(hex);
+	if (hex_len == 0 || (hex_len % 2) != 0)
+		return NULL;
+
+	buf = kmalloc(hex_len/2, GFP_KERNEL);
+	if (buf == NULL)
+		return NULL;
+
+	for (i=0; i<hex_len/2; i++) {
+		if (!hex_digit_to_int(hex[i*2], &hi) ||
+		    !hex_digit_to_int(hex[i*2+1], &lo)) {
+			kfree(buf);
+			return NULL;
+		}
+		buf[i] = (hi << 4) | lo;
+	}
+	*bin_len = hex_len/2;
+	return buf;
+}
+
+static void filter_packets(int argc, const char ** argv)
+{
+	void *pattern;
+	size_t pattern_len;
+	bool is_output;
+
+	if (argc != 3) {
+		printk("Usage: filter_packets <in|out> <hexpattern>\n");
+		return;
+	}
+	if (strcmp(argv[1], "in") == 0)
+		is_output = false;
+	else if (strcmp(argv[1], "out") == 0)
+		is_output = true;
+	else {
+		printk("Usage: filter_packets <in|out> <hexpattern>\n");
+		return;
+	}
+
+	pattern = hex_pattern_to_bin(argv[2], &pattern_len);
+	if (pattern == NULL) {
+		printk("Invalid hex pattern (must be a non-empty, even number of hex digits)\n");
+		return;
+	}
+
+	enable_firewall(pattern, pattern_len, is_output);
+	printk("Filtering %s packets containing pattern %s (%zu bytes)\n", is_output ? "outgoing" : "incoming", argv[2], pattern_len);
+}
+
+static void disable_packet_filter(int argc, const char ** argv)
+{
+	if (argc != 1) {
+		printk("Usage: disable_packet_filter\n");
+		return;
+	}
+	disable_firewall();
+	printk("Disabled packet filter\n");
+}
+
 void test_main(const char *arg)
 {
 	char *arg_mutable, *s;
@@ -2138,6 +2220,10 @@ void test_main(const char *arg)
 		set_global_disk_delay(argc, argv);
 	if (strcmp(argv[0], "suspend_backing_devices") == 0)
 		suspend_backing_devices(argc, argv);
+	if (strcmp(argv[0], "filter_packets") == 0)
+		filter_packets(argc, argv);
+	if (strcmp(argv[0], "disable_packet_filter") == 0)
+		disable_packet_filter(argc, argv);
 #ifdef CONFIG_DRBD_FAULT_INJECTION
 	if (strcmp(argv[0], "drbd_fault_injection") == 0)
 		drbd_fault_injection(argc, argv);
