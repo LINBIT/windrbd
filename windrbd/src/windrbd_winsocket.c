@@ -357,8 +357,15 @@ static void shape_traffic(u64 bytes_to_transfer, struct traffic_shape *t)
 static struct firewall_rule the_firewall;
 static bool firewall_enabled = false;
 static struct wait_queue_head firewall_event;
+static spinlock_t firewall_lock;
 
-static bool rule_matches(void *data, size_t data_len, bool is_output)
+/* Must run with firewall_lock held: the byte compare loop reads
+ * the_firewall.data, which enable_firewall()/finish_firewall() may
+ * kfree() from another thread. Keeping the whole match under the
+ * lock (rather than just the field reads) is what prevents that
+ * kfree() from racing with this loop and creating a use-after-free.
+ */
+static bool rule_matches_locked(void *data, size_t data_len, bool is_output)
 {
 	ssize_t i, j;
 
@@ -386,6 +393,17 @@ static bool rule_matches(void *data, size_t data_len, bool is_output)
 	return false;
 }
 
+static bool rule_matches(void *data, size_t data_len, bool is_output)
+{
+	KIRQL flags;
+	bool ret;
+
+	spin_lock_irqsave(&firewall_lock, flags);
+	ret = rule_matches_locked(data, data_len, is_output);
+	spin_unlock_irqrestore(&firewall_lock, flags);
+
+	return ret;
+}
 
 static void firewall(void *data, size_t data_len, bool is_output)
 {
@@ -398,21 +416,64 @@ static void firewall(void *data, size_t data_len, bool is_output)
 
 void enable_firewall(void *data, size_t data_len, bool is_output)
 {
+	KIRQL flags;
+	void *old_data;
+
 	if (firewall_enabled)
 		printk("Warning: firewall already enabled, overwriting settings.\nRight now only one rule supported.\n");
 
+	spin_lock_irqsave(&firewall_lock, flags);
+
+	old_data = the_firewall.data;
 	the_firewall.data = data;
 	the_firewall.data_len = data_len;
 	the_firewall.is_output = is_output;
 
 	firewall_enabled = true;
 
+	spin_unlock_irqrestore(&firewall_lock, flags);
+
+	/* Only safe to free now that no rule_matches_locked() call can
+	 * still be looking at old_data (it was swapped out under the lock).
+	 */
+	kfree(old_data);
+
 	wake_up(&firewall_event);
 }
 
 void disable_firewall(void)
 {
+	KIRQL flags;
+
+	spin_lock_irqsave(&firewall_lock, flags);
 	firewall_enabled = false;
+	spin_unlock_irqrestore(&firewall_lock, flags);
+
+	wake_up(&firewall_event);
+}
+
+/* Call before driver unload (e.g. from windrbd_shutdown_wsk()): frees
+ * the current rule's pattern buffer, if any. Without this, driver
+ * verifier will blue screen on unload if a rule was ever enabled,
+ * since the buffer passed to enable_firewall() is otherwise never
+ * freed.
+ */
+void finish_firewall(void)
+{
+	KIRQL flags;
+	void *old_data;
+
+	spin_lock_irqsave(&firewall_lock, flags);
+
+	firewall_enabled = false;
+	old_data = the_firewall.data;
+	the_firewall.data = NULL;
+	the_firewall.data_len = 0;
+
+	spin_unlock_irqrestore(&firewall_lock, flags);
+
+	kfree(old_data);
+
 	wake_up(&firewall_event);
 }
 
@@ -2071,6 +2132,7 @@ NTSTATUS windrbd_init_wsk(void)
 	spin_lock_init(&completions_lock);
 	KeInitializeEvent(&net_initialized_event, NotificationEvent, FALSE);
 	init_waitqueue_head(&firewall_event);
+	spin_lock_init(&firewall_lock);
 
 	status = windrbd_create_windows_thread(windrbd_init_wsk_thread, NULL, &init_wsk_thread);
 
@@ -2098,5 +2160,7 @@ void windrbd_shutdown_wsk(void)
 	 */
 
 	SocketsDeinit();
+
+	finish_firewall();
 }
 

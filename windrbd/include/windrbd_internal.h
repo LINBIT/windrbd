@@ -83,6 +83,7 @@ NTSTATUS windrbd_init_wsk(void);
 void windrbd_shutdown_wsk(void);
 void enable_firewall(void *data, size_t data_len, bool is_output);
 void disable_firewall(void);
+void finish_firewall(void);
 
 /* See windrbd_usermode_helper */
 int windrbd_init_usermode_helper(void);
