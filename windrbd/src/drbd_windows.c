@@ -2785,10 +2785,15 @@ sector_t windrbd_get_capacity(struct block_device *bdev)
 	return bdev->bd_inode->i_size >> 9;
 }
 
-sector_t get_capacity(struct gendisk *disk)
+// sector_t get_capacity(struct gendisk *disk)
+sector_t get_capacity_debug(struct gendisk *disk, const char *file, int line, const char *func)
 {
 	if (disk->part0 != NULL)
-		return windrbd_get_capacity(disk->part0);
+{
+sector_t c = windrbd_get_capacity(disk->part0);
+printk("ZAKZAK irql is %d get_capacity returning %llu called from %s:%d (%s())\n", KeGetCurrentIrql(), c, file, line, func);
+return c;
+}
 
 	printk("Warning: get_capacity without block device called.\n");
 	return 0;

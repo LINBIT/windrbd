@@ -748,7 +748,10 @@ static inline int bdev_alignment_offset(struct block_device *bdev)
 	return queue_alignment_offset(bdev_get_queue(bdev));
 }
 
-extern sector_t get_capacity(struct gendisk *disk);
+// extern sector_t get_capacity_debug(struct gendisk *disk);
+extern sector_t get_capacity_debug(struct gendisk *disk, const char *file, int line, const char *func);
+
+#define get_capacity(d) get_capacity_debug(d, __FILE__, __LINE__, __func__)
 
 static inline sector_t bdev_nr_sectors(struct block_device *bdev)
 {
