@@ -2610,6 +2610,12 @@ static NTSTATUS windrbd_volume_change_notification(PVOID notification_structure,
 		n->Event.Data4[4], n->Event.Data4[5], n->Event.Data4[6], n->Event.Data4[7],
 		KeGetCurrentIrql());
 
+	if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_PHYSICAL_CONFIGURATION_CHANGE)) {
+printk("ZAKZAK updating size from %llu ...\n", bdev->bd_inode->i_size);
+		unsigned long long oldsize = bdev->bd_inode->i_size;
+		bdev->bd_inode->i_size = windrbd_get_volsize(bdev);
+printk("ZAKZAK from %llu to %llu ...\n", oldsize, bdev->bd_inode->i_size);
+	}
 	return STATUS_SUCCESS;
 }
 
@@ -2810,6 +2816,7 @@ sector_t windrbd_get_capacity(struct block_device *bdev)
 		return 0;
 	}
 
+/*
 	if (bdev->is_backing_device) {
 		d_size = windrbd_get_volsize(bdev);
 		if (d_size == -1)
@@ -2822,7 +2829,7 @@ sector_t windrbd_get_capacity(struct block_device *bdev)
 				bdev->bd_inode->i_size = d_size;
 			}
 		}
-	}
+	} */
 
 	bdev->bd_nr_sectors = bdev->bd_inode->i_size / bdev->bd_block_size;
 	return bdev->bd_inode->i_size >> 9;
