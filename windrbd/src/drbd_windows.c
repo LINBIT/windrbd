@@ -24,6 +24,7 @@
 #include <initguid.h>
 
 #include <wdmguid.h>
+#include <ioevent.h>
 
 #include "drbd_int.h"
 #include <windrbd/windrbd_ioctl.h>
@@ -2579,6 +2580,39 @@ static int check_if_backingdev_contains_filesystem(struct block_device *dev)
 	return ret;
 }
 
+/* VOLNOTIFY: diagnostic only, to find out if (and which) PnP target
+ * device notifications actually fire when the backing volume is
+ * resized externally (e.g. via linstor-wmi-helper). Remove once
+ * we know whether GUID_IO_VOLUME_CHANGE_SIZE is a viable replacement
+ * for polling the size on every windrbd_get_capacity() call.
+ */
+static NTSTATUS windrbd_volume_change_notification(PVOID notification_structure, PVOID context)
+{
+	PTARGET_DEVICE_CUSTOM_NOTIFICATION n = notification_structure;
+	struct block_device *bdev = context;
+	const char *name = "unknown";
+
+	if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_CHANGE_SIZE))
+		name = "GUID_IO_VOLUME_CHANGE_SIZE";
+	else if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_PHYSICAL_CONFIGURATION_CHANGE))
+		name = "GUID_IO_VOLUME_PHYSICAL_CONFIGURATION_CHANGE";
+	else if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_MOUNT))
+		name = "GUID_IO_VOLUME_MOUNT";
+	else if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_DISMOUNT))
+		name = "GUID_IO_VOLUME_DISMOUNT";
+	else if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_CHANGE))
+		name = "GUID_IO_VOLUME_CHANGE";
+
+	printk(KERN_INFO "VOLNOTIFY: bdev %p event %s ({%08lx-%04hx-%04hx-%02hhx%02hhx-%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx}) irql is %d\n",
+		bdev, name,
+		n->Event.Data1, n->Event.Data2, n->Event.Data3,
+		n->Event.Data4[0], n->Event.Data4[1], n->Event.Data4[2], n->Event.Data4[3],
+		n->Event.Data4[4], n->Event.Data4[5], n->Event.Data4[6], n->Event.Data4[7],
+		KeGetCurrentIrql());
+
+	return STATUS_SUCCESS;
+}
+
 /* This creates a new block device associated with the windows
    device pointed to by path.
  */
@@ -2641,6 +2675,15 @@ struct block_device *blkdev_get_by_path(const char *path, fmode_t mode, void *ho
 
 	block_device->file_object = file_object;
 	block_device->is_backing_device = true;
+
+	status = IoRegisterPlugPlayNotification(EventCategoryTargetDeviceChange, 0,
+			file_object, mvolDriverObject,
+			windrbd_volume_change_notification, block_device,
+			&block_device->pnp_notification_entry);
+	if (!NT_SUCCESS(status)) {
+		printk(KERN_WARNING "VOLNOTIFY: IoRegisterPlugPlayNotification failed, status is %x\n", status);
+		block_device->pnp_notification_entry = NULL;
+	}
 
 	mutex_init(&block_device->vol_size_mutex);
 	block_device->bd_inode->i_size = windrbd_get_volsize(block_device);
@@ -3039,6 +3082,8 @@ static void windrbd_destroy_block_device(struct kref *kref)
 	del_timer(&bdev->disk_timeout_timer);
 
 	if (bdev->is_backing_device) {
+		if (bdev->pnp_notification_entry != NULL)
+			IoUnregisterPlugPlayNotification(bdev->pnp_notification_entry);
 		if (bdev->file_object != NULL)
 			ObDereferenceObject(bdev->file_object);
 		list_del(&bdev->backing_devices_list);
