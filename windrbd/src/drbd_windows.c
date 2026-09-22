@@ -2580,44 +2580,25 @@ static int check_if_backingdev_contains_filesystem(struct block_device *dev)
 	return ret;
 }
 
-/* VOLNOTIFY: diagnostic only, to find out if (and which) PnP target
- * device notifications actually fire when the backing volume is
- * resized externally (e.g. via linstor-wmi-helper). Remove once
- * we know whether GUID_IO_VOLUME_CHANGE_SIZE is a viable replacement
- * for polling the size on every windrbd_get_capacity() call.
+#ifdef CONFIG_HAVE_PNP_NOTIFICATION
+
+/* Windows calls this when the size of the backing volume (usually
+ * something on StorageSpaces) changes.
  */
+
 static NTSTATUS windrbd_volume_change_notification(PVOID notification_structure, PVOID context)
 {
 	PTARGET_DEVICE_CUSTOM_NOTIFICATION n = notification_structure;
 	struct block_device *bdev = context;
-	const char *name = "unknown";
 
-	if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_CHANGE_SIZE))
-		name = "GUID_IO_VOLUME_CHANGE_SIZE";
-	else if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_PHYSICAL_CONFIGURATION_CHANGE))
-		name = "GUID_IO_VOLUME_PHYSICAL_CONFIGURATION_CHANGE";
-	else if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_MOUNT))
-		name = "GUID_IO_VOLUME_MOUNT";
-	else if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_DISMOUNT))
-		name = "GUID_IO_VOLUME_DISMOUNT";
-	else if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_CHANGE))
-		name = "GUID_IO_VOLUME_CHANGE";
-
-	printk(KERN_INFO "VOLNOTIFY: bdev %p event %s ({%08lx-%04hx-%04hx-%02hhx%02hhx-%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx}) irql is %d\n",
-		bdev, name,
-		n->Event.Data1, n->Event.Data2, n->Event.Data3,
-		n->Event.Data4[0], n->Event.Data4[1], n->Event.Data4[2], n->Event.Data4[3],
-		n->Event.Data4[4], n->Event.Data4[5], n->Event.Data4[6], n->Event.Data4[7],
-		KeGetCurrentIrql());
-
-	if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_PHYSICAL_CONFIGURATION_CHANGE)) {
-printk("ZAKZAK updating size from %llu ...\n", bdev->bd_inode->i_size);
-		unsigned long long oldsize = bdev->bd_inode->i_size;
+	/* TODO: also GUID_IO_VOLUME_CHANGE_SIZE? */
+	if (IsEqualGUID(&n->Event, &GUID_IO_VOLUME_PHYSICAL_CONFIGURATION_CHANGE))
 		bdev->bd_inode->i_size = windrbd_get_volsize(bdev);
-printk("ZAKZAK from %llu to %llu ...\n", oldsize, bdev->bd_inode->i_size);
-	}
+
 	return STATUS_SUCCESS;
 }
+
+#endif
 
 /* This creates a new block device associated with the windows
    device pointed to by path.
@@ -2682,6 +2663,7 @@ struct block_device *blkdev_get_by_path(const char *path, fmode_t mode, void *ho
 	block_device->file_object = file_object;
 	block_device->is_backing_device = true;
 
+#ifdef CONFIG_HAVE_PNP_NOTIFICATION
 	status = IoRegisterPlugPlayNotification(EventCategoryTargetDeviceChange, 0,
 			file_object, mvolDriverObject,
 			windrbd_volume_change_notification, block_device,
@@ -2690,6 +2672,7 @@ struct block_device *blkdev_get_by_path(const char *path, fmode_t mode, void *ho
 		printk(KERN_WARNING "VOLNOTIFY: IoRegisterPlugPlayNotification failed, status is %x\n", status);
 		block_device->pnp_notification_entry = NULL;
 	}
+#endif
 
 	mutex_init(&block_device->vol_size_mutex);
 	block_device->bd_inode->i_size = windrbd_get_volsize(block_device);
@@ -2816,7 +2799,7 @@ sector_t windrbd_get_capacity(struct block_device *bdev)
 		return 0;
 	}
 
-/*
+#ifndef CONFIG_HAVE_PNP_NOTIFICATION
 	if (bdev->is_backing_device) {
 		d_size = windrbd_get_volsize(bdev);
 		if (d_size == -1)
@@ -2829,7 +2812,8 @@ sector_t windrbd_get_capacity(struct block_device *bdev)
 				bdev->bd_inode->i_size = d_size;
 			}
 		}
-	} */
+	}
+#endif
 
 	bdev->bd_nr_sectors = bdev->bd_inode->i_size / bdev->bd_block_size;
 	return bdev->bd_inode->i_size >> 9;
@@ -2839,11 +2823,7 @@ sector_t windrbd_get_capacity(struct block_device *bdev)
 sector_t get_capacity_debug(struct gendisk *disk, const char *file, int line, const char *func)
 {
 	if (disk->part0 != NULL)
-{
-sector_t c = windrbd_get_capacity(disk->part0);
-printk("ZAKZAK irql is %d get_capacity returning %llu called from %s:%d (%s())\n", KeGetCurrentIrql(), c, file, line, func);
-return c;
-}
+		return windrbd_get_capacity(disk->part0);
 
 	printk("Warning: get_capacity without block device called.\n");
 	return 0;
@@ -3089,8 +3069,10 @@ static void windrbd_destroy_block_device(struct kref *kref)
 	del_timer(&bdev->disk_timeout_timer);
 
 	if (bdev->is_backing_device) {
+#ifdef CONFIG_HAVE_PNP_NOTIFICATION
 		if (bdev->pnp_notification_entry != NULL)
 			IoUnregisterPlugPlayNotification(bdev->pnp_notification_entry);
+#endif
 		if (bdev->file_object != NULL)
 			ObDereferenceObject(bdev->file_object);
 		list_del(&bdev->backing_devices_list);

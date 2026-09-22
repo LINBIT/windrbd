@@ -7,10 +7,13 @@
 #define CONFIG_HAVE_RW_LOCKS 1
 #endif
 
-/* Currently only works on 32 bit platforms, working on 64 bit: */
+/* SEH2 Currently only works on 32 bit platforms, but it isn't used any more: */
 #ifdef CONFIG_32BIT
 #define CONFIG_HAVE_SEH2 1
 #endif
+
+/* TODO: check if ReactOS has implemented this, but probably no */
+#define CONFIG_HAVE_PNP_NOTIFICATION  1
 
 #ifdef CONFIG_HAVE_NO_EXECUTE
 	/* Windows >= Windows 8 */
