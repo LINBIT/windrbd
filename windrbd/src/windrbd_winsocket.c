@@ -1094,6 +1094,8 @@ int kernel_sock_shutdown(struct socket *sock, enum sock_shutdown_cmd how)
 	return 0;
 }
 
+static void dump_packet(unsigned char *buf, size_t buflen);
+
 /* Low level sending function. Waits if the send buffer is full.
  * Sends len bytes from buffer buf using connected socket socket.
  * page is just for grabbing a reference to the page (and releasing
@@ -1246,6 +1248,8 @@ static ssize_t do_send(struct socket *socket, void *buf, int len, struct page *p
 			NULL,
 			Irp);
 	} else {
+		printk("do_send dumping packet\n");
+		dump_packet(buf, len);
 		shape_traffic(len, &socket->send_tc);
 		firewall(buf, len, true);
 
@@ -1443,6 +1447,8 @@ out:
 		socket->error_status = BytesReceived;
 	}
 	if (BytesReceived > 0) {
+		printk("wsk_receive dumping packet\n");
+		dump_packet(vec[0].iov_base, BytesReceived);
 		shape_traffic(BytesReceived, &socket->receive_tc);
 		firewall(vec[0].iov_base, BytesReceived, false);
 	}
