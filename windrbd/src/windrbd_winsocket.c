@@ -1472,14 +1472,15 @@ out:
 /* Do nothing..just for debugging ... */
 static void dump_packet(unsigned char *buf, size_t buflen)
 {
-	return;
+//	return;
 
-#if 0
 	size_t i;
 	char s[80];
 	int pos;
 
 	pos=0;
+	printk("got %d bytes, outputting first 32 (max)\n", buflen);
+        if (buflen > 32) buflen = 32;
 	for (i=0;i<buflen;i++) {
 		if (i%16 == 0)
 			pos+=snprintf(s+pos, sizeof(s)-pos-1, "%08x: ", i);
@@ -1491,7 +1492,6 @@ static void dump_packet(unsigned char *buf, size_t buflen)
 	}
 	if (i%16 != 0)
 		printk("%s\n", s);
-#endif
 }
 
 	/* This function returns data received by the receive_cache
