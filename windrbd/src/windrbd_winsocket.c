@@ -808,6 +808,7 @@ static void close_wsk_socket(struct _WSK_SOCKET *wsk_socket)
 	if (Irp == NULL)
 		return;
 
+printk("About to close wsk_socket %p\n", wsk_socket);
 	(void) ((PWSK_PROVIDER_BASIC_DISPATCH) wsk_socket->Dispatch)->WskCloseSocket(wsk_socket, Irp);
 }
 
@@ -870,7 +871,7 @@ static void close_socket(struct socket *socket)
 		if (socket->error_status == 0)
 			disconnect_socket(socket);
 */
-
+printk("About to close wsk_socket %p\n", socket->wsk_socket);
 		(void) ((PWSK_PROVIDER_BASIC_DISPATCH) socket->wsk_socket->Dispatch)->WskCloseSocket(socket->wsk_socket, Irp);
 		socket->wsk_socket = NULL;
 
@@ -1398,14 +1399,14 @@ printk("1 socket is %p socket->write_index is %d socket->read_index is %d\n", so
 		FreeWskBuffer(&WskBuffer, 1);
 		return -ENOTCONN;
 	}
-printk("2 about to call Wsk socket is %p socket->write_index is %d socket->read_index is %d\n", socket, socket->write_index, socket->read_index);
+printk("2 about to call Wsk wsk_socket is %p socket is %p socket->write_index is %d socket->read_index is %d\n", socket->wsk_socket, socket, socket->write_index, socket->read_index);
 	socket->data_received = false;
 	Status = ((PWSK_PROVIDER_CONNECTION_DISPATCH) socket->wsk_socket->Dispatch)->WskReceive(
 				socket->wsk_socket,
 				&WskBuffer,
 				wsk_flags,
 				Irp);
-printk("3 data received socket is %p socket->write_index is %d socket->read_index is %d Status is %08x\n", socket, socket->write_index, socket->read_index, Status);
+printk("3 data received wsk_socket is %p socket is %p socket->write_index is %d socket->read_index is %d Status is %08x\n", socket->wsk_socket, socket, socket->write_index, socket->read_index, Status);
 	mutex_unlock(&socket->wsk_mutex);
 
 	if (Status == STATUS_PENDING)
@@ -2054,6 +2055,8 @@ static int wsk_sock_create_kern(void *net_namespace,
 	else
 		err = CreateSocket(family, type, protocol,
 				NULL, NULL, Flags, &wsk_socket);
+
+printk("About to create wsk_socket %p\n", wsk_socket);
 
 	if (err < 0) {
 		sock_free_linux_socket(socket);
