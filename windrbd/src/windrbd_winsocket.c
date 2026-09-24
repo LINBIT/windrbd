@@ -1249,7 +1249,7 @@ static ssize_t do_send(struct socket *socket, void *buf, int len, struct page *p
 			NULL,
 			Irp);
 	} else {
-		printk("do_send dumping packet\n");
+printk("do_send dumping packet socket is %p\n", socket);
 		dump_packet(buf, len);
 		shape_traffic(len, &socket->send_tc);
 		firewall(buf, len, true);
@@ -1366,8 +1366,6 @@ static int wsk_recvmsg(struct socket *socket, struct msghdr *msg, struct kvec *v
 	int remaining_time;
 	int cancel_remaining_time;
 
-printk("1 socket is %p socket->write_index is %d socket->read_index is %d\n", socket, socket->write_index, socket->read_index);
-
 	if (wsk_state != WSK_INITIALIZED || !socket || !socket->wsk_socket || !vec || vec[0].iov_base == NULL || ((int) vec[0].iov_len == 0))
 		return -EINVAL;
 
@@ -1411,7 +1409,6 @@ printk("3 data received wsk_socket is %p socket is %p socket->write_index is %d 
 
 	if (Status == STATUS_PENDING)
 	{
-printk("4 pending is %p socket->write_index is %d socket->read_index is %d Status is %08x\n", socket, socket->write_index, socket->read_index, Status);
 		remaining_time = wait_event_interruptible_timeout(
 			socket->receive_waitqueue,
 			socket->data_received,
@@ -1432,31 +1429,18 @@ printk("4 pending is %p socket->write_index is %d socket->read_index is %d Statu
 				printk("Warning: cancel_remaining_time is %d after IRP cancellation\n", cancel_remaining_time);
 
 			if (Irp->IoStatus.Information > 0)
-{
 				BytesReceived = Irp->IoStatus.Information;
-printk("5 after pending is %p socket->write_index is %d socket->read_index is %d Status is %08x BytesReceived is %d\n", socket, socket->write_index, socket->read_index, Status, BytesReceived);
-}
 			else
-{
 				BytesReceived = remaining_time;
-printk("6 timeout or so after pending is %p socket->write_index is %d socket->read_index is %d Status is %08x BytesReceived is %d\n", socket, socket->write_index, socket->read_index, Status, BytesReceived);
-}
 
 			goto out;
 		}
 		Status = Irp->IoStatus.Status;
-printk("7 got data after pending is %p socket->write_index is %d socket->read_index is %d Status is %08x\n", socket, socket->write_index, socket->read_index, Status);
 	}
 	if (Status == STATUS_SUCCESS)
-{
 		BytesReceived = (LONG) Irp->IoStatus.Information;
-printk("8 got data after pending is %p socket->write_index is %d socket->read_index is %d Status is %08x BytesReceived is %d\n", socket, socket->write_index, socket->read_index, Status, BytesReceived);
-}
 	else
-{
 		BytesReceived = winsock_to_linux_error(Status);
-printk("9 some error socket is %p socket->write_index is %d socket->read_index is %d Status is %08x BytesReceived is %d\n", socket, socket->write_index, socket->read_index, Status, BytesReceived);
-}
 
 out:
 	IoFreeIrp(Irp);
@@ -1466,7 +1450,7 @@ out:
 		socket->error_status = BytesReceived;
 	}
 	if (BytesReceived > 0) {
-		printk("wsk_receive dumping packet\n");
+		printk("wsk_receive dumping packet socket is %p\n", socket);
 		dump_packet(vec[0].iov_base, BytesReceived);
 		shape_traffic(BytesReceived, &socket->receive_tc);
 		firewall(vec[0].iov_base, BytesReceived, false);
@@ -1535,8 +1519,6 @@ int kernel_recvmsg(struct socket *socket, struct msghdr *msg, struct kvec *vec,
 	if (wsk_state != WSK_INITIALIZED || !socket || !socket->wsk_socket || !vec || vec[0].iov_base == NULL || ((int) vec[0].iov_len == 0))
 		return -EINVAL;
 
-printk("1 socket is %p socket->write_index is %d socket->read_index is %d\n", socket, socket->write_index, socket->read_index);
-
 	if (KeGetCurrentIrql() == PASSIVE_LEVEL) {
 		if (!socket->have_printed_status) {
 			if (!socket->receiver_cache_enabled)
@@ -1565,14 +1547,12 @@ printk("1 socket is %p socket->write_index is %d socket->read_index is %d\n", so
 
 	return_buffer_index = 0;
 
-printk("2 socket is %p socket->write_index is %d socket->read_index is %d\n", socket, socket->write_index, socket->read_index);
 	timeout = socket->sk->sk_rcvtimeo;
 	while (1) {
 		if (timeout < 0) {
 			printk("Warning: timeout < 0 before wait_event_interruptible_timeout...\n");
 			return -EINVAL;
 		}
-printk("3 socket is %p socket->write_index is %d socket->read_index is %d\n", socket, socket->write_index, socket->read_index);
 		remaining_time = wait_event_interruptible_timeout(
 			socket->data_available,
 			socket->write_index != socket->read_index ||
@@ -1582,7 +1562,6 @@ printk("3 socket is %p socket->write_index is %d socket->read_index is %d\n", so
 			((flags & MSG_DONTWAIT) != 0),
 			timeout);
 
-printk("4 socket is %p socket->write_index is %d socket->read_index is %d\n", socket, socket->write_index, socket->read_index);
 		ret = 1;
 		if (remaining_time < 0) {
 			ret = remaining_time;
@@ -1601,7 +1580,6 @@ printk("4 socket is %p socket->write_index is %d socket->read_index is %d\n", so
 		if (((flags & MSG_DONTWAIT) != 0) && (ret == 1))
 			ret = 0;
 
-printk("5 socket is %p socket->write_index is %d socket->read_index is %d\n", socket, socket->write_index, socket->read_index);
 		spin_lock_irqsave(&socket->receive_lock, irq_flags);
 		if (socket->read_index < socket->write_index)
 			bytes_to_copy = socket->write_index - socket->read_index;
@@ -1616,12 +1594,10 @@ printk("5 socket is %p socket->write_index is %d socket->read_index is %d\n", so
 			}
 		}
 		spin_unlock_irqrestore(&socket->receive_lock, irq_flags);
-printk("6 socket is %p socket->write_index is %d socket->read_index is %d bytes_to_copy is %d\n", socket, socket->write_index, socket->read_index, bytes_to_copy);
 
 		if (bytes_to_copy > len-return_buffer_index) {
 			bytes_to_copy = len-return_buffer_index;
 		}
-printk("7 socket is %p socket->write_index is %d socket->read_index is %d bytes_to_copy is %d\n", socket, socket->write_index, socket->read_index, bytes_to_copy);
 
 		if (bytes_to_copy <= 0) {
 			if (ret != 1)
@@ -1634,7 +1610,6 @@ printk("7 socket is %p socket->write_index is %d socket->read_index is %d bytes_
 			&socket->receive_buffer[socket->read_index],
 			bytes_to_copy);
 
-printk("8 socket is %p socket->write_index is %d socket->read_index is %d bytes_to_copy is %d\n", socket, socket->write_index, socket->read_index, bytes_to_copy);
 		spin_lock_irqsave(&socket->receive_lock, irq_flags);
 
 		return_buffer_index += bytes_to_copy;
@@ -1647,16 +1622,17 @@ printk("8 socket is %p socket->write_index is %d socket->read_index is %d bytes_
 			socket->receive_buffer_full = false;
 
 		spin_unlock_irqrestore(&socket->receive_lock, irq_flags);
-printk("9 socket is %p socket->write_index is %d socket->read_index is %d bytes_to_copy is %d\n", socket, socket->write_index, socket->read_index, bytes_to_copy);
 
 		wake_up(&socket->buffer_available);
 
 		if (flags & MSG_WAITALL) {
 			if (ret != 1 || return_buffer_index == len) {
+printk("kernel_receive 1 dumping packet socket is %p\n", socket);
 				dump_packet(vec[0].iov_base, return_buffer_index);
 				return return_buffer_index;
 			}
 		} else {
+printk("kernel_receive 2 dumping packet socket is %p\n", socket);
 			dump_packet(vec[0].iov_base, return_buffer_index);
 			return return_buffer_index;
 		}
@@ -1674,11 +1650,9 @@ static int socket_receive_thread(void *p)
 	int err;
 	KIRQL flags;
 
-printk("1 socket is %p socket->write_index is %d socket->read_index is %d\n", s, s->write_index, s->read_index);
 
 // TODO: maybe enable this again?
 	while (1) {
-printk("2 socket is %p socket->write_index is %d socket->read_index is %d\n", s, s->write_index, s->read_index);
 		wait_event(s->buffer_available, 
 			!s->receive_thread_should_run ||
 			(s->sk->sk_state == TCP_ESTABLISHED &&
@@ -1688,7 +1662,6 @@ printk("2 socket is %p socket->write_index is %d socket->read_index is %d\n", s,
 		if (!s->receive_thread_should_run)
 			break;
 
-printk("3 socket is %p socket->write_index is %d socket->read_index is %d\n", s, s->write_index, s->read_index);
 		spin_lock_irqsave(&s->receive_lock, flags);
 		if (s->read_index == s->write_index && !s->receive_buffer_full) {
 			s->read_index = s->write_index = 0;
@@ -1701,14 +1674,12 @@ printk("3 socket is %p socket->write_index is %d socket->read_index is %d\n", s,
 		}
 		iov.iov_base = &s->receive_buffer[s->write_index];
 		spin_unlock_irqrestore(&s->receive_lock, flags);
-printk("4 socket is %p socket->write_index is %d socket->read_index is %d\n", s, s->write_index, s->read_index);
 
 		if (iov.iov_len == 0) {
 			printk("Warning: iov.iov_len is 0 in WinDRBD receiver thread .. should not happen.\n");
 			continue;	/* wait_event should block */
 		}
 		err = wsk_recvmsg(s, &msg, &iov, 1, iov.iov_len, msg.msg_flags);
-printk("5 socket is %p socket->write_index is %d socket->read_index is %d err is %d\n", s, s->write_index, s->read_index, err);
 
 		if (err == -EAGAIN || err == -EINTR || err == -ERESTARTSYS)
 			continue;
@@ -1718,7 +1689,6 @@ printk("5 socket is %p socket->write_index is %d socket->read_index is %d err is
 			break;
 		}
 
-printk("6 socket is %p socket->write_index is %d socket->read_index is %d err is %d\n", s, s->write_index, s->read_index, err);
 		spin_lock_irqsave(&s->receive_lock, flags);
 
 		s->write_index+=err;
@@ -1729,12 +1699,10 @@ printk("6 socket is %p socket->write_index is %d socket->read_index is %d err is
 			s->receive_buffer_full = true;
 
 		spin_unlock_irqrestore(&s->receive_lock, flags);
-printk("7 socket is %p socket->write_index is %d socket->read_index is %d err is %d\n", s, s->write_index, s->read_index, err);
 
 		wake_up(&s->data_available);
 		if (s->sk->sk_data_ready)
 			s->sk->sk_data_ready(s->sk);
-printk("8 socket is %p socket->write_index is %d socket->read_index is %d err is %d\n", s, s->write_index, s->read_index, err);
 	}
 
 	s->sk->sk_state = TCP_NO_CONNECTION;
@@ -1977,7 +1945,6 @@ static int sock_create_linux_socket(struct socket **out, unsigned short type)
 				 */
 		kref_get(&socket->kref);
 
-printk("socket is %p socket->write_index is %d socket->read_index is %d\n", socket, socket->write_index, socket->read_index);
 		kthread_run(socket_receive_thread, socket, "receive_cache");
 	}
 
