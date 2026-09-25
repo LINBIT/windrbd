@@ -1445,7 +1445,6 @@ out:
 		socket->error_status = BytesReceived;
 	}
 	if (BytesReceived > 0) {
-		printk("wsk_receive dumping packet socket is %p\n", socket);
 		dump_packet(vec[0].iov_base, BytesReceived);
 		shape_traffic(BytesReceived, &socket->receive_tc);
 		firewall(vec[0].iov_base, BytesReceived, false);
@@ -1476,8 +1475,9 @@ out:
 /* Do nothing..just for debugging ... */
 static void dump_packet(unsigned char *buf, size_t buflen)
 {
-//	return;
+	return;
 
+#if 0
 	size_t i;
 	char s[80];
 	int pos;
@@ -1496,6 +1496,7 @@ static void dump_packet(unsigned char *buf, size_t buflen)
 	}
 	if (i%16 != 0)
 		printk("%s\n", s);
+#endif
 }
 
 	/* This function returns data received by the receive_cache
