@@ -808,7 +808,6 @@ static void close_wsk_socket(struct _WSK_SOCKET *wsk_socket)
 	if (Irp == NULL)
 		return;
 
-printk("About to close wsk_socket %p\n", wsk_socket);
 	(void) ((PWSK_PROVIDER_BASIC_DISPATCH) wsk_socket->Dispatch)->WskCloseSocket(wsk_socket, Irp);
 }
 
@@ -871,7 +870,6 @@ static void close_socket(struct socket *socket)
 		if (socket->error_status == 0)
 			disconnect_socket(socket);
 */
-printk("About to close wsk_socket %p\n", socket->wsk_socket);
 		(void) ((PWSK_PROVIDER_BASIC_DISPATCH) socket->wsk_socket->Dispatch)->WskCloseSocket(socket->wsk_socket, Irp);
 		socket->wsk_socket = NULL;
 
@@ -1249,7 +1247,6 @@ static ssize_t do_send(struct socket *socket, void *buf, int len, struct page *p
 			NULL,
 			Irp);
 	} else {
-printk("do_send dumping packet socket is %p\n", socket);
 		dump_packet(buf, len);
 		shape_traffic(len, &socket->send_tc);
 		firewall(buf, len, true);
@@ -1397,14 +1394,12 @@ static int wsk_recvmsg(struct socket *socket, struct msghdr *msg, struct kvec *v
 		FreeWskBuffer(&WskBuffer, 1);
 		return -ENOTCONN;
 	}
-printk("2 about to call Wsk wsk_socket is %p socket is %p socket->write_index is %d socket->read_index is %d\n", socket->wsk_socket, socket, socket->write_index, socket->read_index);
 	socket->data_received = false;
 	Status = ((PWSK_PROVIDER_CONNECTION_DISPATCH) socket->wsk_socket->Dispatch)->WskReceive(
 				socket->wsk_socket,
 				&WskBuffer,
 				wsk_flags,
 				Irp);
-printk("3 data received wsk_socket is %p socket is %p socket->write_index is %d socket->read_index is %d Status is %08x\n", socket->wsk_socket, socket, socket->write_index, socket->read_index, Status);
 	mutex_unlock(&socket->wsk_mutex);
 
 	if (Status == STATUS_PENDING)
@@ -1627,12 +1622,10 @@ int kernel_recvmsg(struct socket *socket, struct msghdr *msg, struct kvec *vec,
 
 		if (flags & MSG_WAITALL) {
 			if (ret != 1 || return_buffer_index == len) {
-printk("kernel_receive 1 dumping packet socket is %p\n", socket);
 				dump_packet(vec[0].iov_base, return_buffer_index);
 				return return_buffer_index;
 			}
 		} else {
-printk("kernel_receive 2 dumping packet socket is %p\n", socket);
 			dump_packet(vec[0].iov_base, return_buffer_index);
 			return return_buffer_index;
 		}
@@ -2023,7 +2016,6 @@ static int wsk_sock_create_kern(void *net_namespace,
 		err = CreateSocket(family, type, protocol,
 				NULL, NULL, Flags, &wsk_socket);
 
-printk("About to create wsk_socket %p\n", wsk_socket);
 
 	if (err < 0) {
 		sock_free_linux_socket(socket);
