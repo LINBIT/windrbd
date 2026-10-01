@@ -1574,7 +1574,7 @@ int kernel_recvmsg(struct socket *socket, struct msghdr *msg, struct kvec *vec,
 			ret = 0;
 
 		if (((flags & MSG_DONTWAIT) != 0) && (ret == 1))
-			ret = 0;
+			ret = -EAGAIN;
 
 		spin_lock_irqsave(&socket->receive_lock, irq_flags);
 		if (socket->read_index < socket->write_index)
