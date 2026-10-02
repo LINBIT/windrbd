@@ -14,7 +14,7 @@ void *kmalloc(size_t size, gfp_t flag)
 		mem = ExAllocatePoolWithTag(WinDRBDNonPagedPool, size, DRBD_TAG);
 
 		if (mem != NULL) {
-			if (flag | __GFP_ZERO)
+			if (flag & __GFP_ZERO)
 				memset(mem, 0, size);
 
 			return mem;
