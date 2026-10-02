@@ -226,8 +226,8 @@ DEFINES+=-DCONFIG_32BIT
 endif
 
 # TODO: drbd-kernel-compat really? Do we want this?
-WINDRBD_INCLUDES=-I"windrbd/include" -I"$(DRBDTMP)/drbd" -I"$(DRBDTMP)/drbd/drbd-headers" -I"$(DRBDTMP)/drbd/drbd-kernel-compat" -I"$(DRBDTMP)/drbd/drbd-headers/uapi"
-WINDRBD_INCLUDES_NOT_COCCIFIED=-I"windrbd/include" -I"$(DRBD)/drbd" -I"$(DRBD)/drbd/drbd-headers" -I"$(DRBD)/drbd/drbd-kernel-compat" -I"$(DRBD)/drbd/drbd-kernel-compat" -I"$(DRBDTMP)/drbd/drbd-kernel-compat" -I"$(DRBD)/drbd/drbd-headers/uapi"
+WINDRBD_INCLUDES=-I"windrbd/include" -I"$(DRBDTMP)/drbd" -I"$(DRBDTMP)/drbd/drbd-headers" -I"$(DRBDTMP)/drbd/drbd-kernel-compat" -I"$(DRBDTMP)/drbd/drbd-headers/uapi" -I"$(DRBDTMP)/drbd/drbd-headers/linux"
+WINDRBD_INCLUDES_NOT_COCCIFIED=-I"windrbd/include" -I"$(DRBD)/drbd" -I"$(DRBD)/drbd/drbd-headers" -I"$(DRBD)/drbd/drbd-kernel-compat" -I"$(DRBD)/drbd/drbd-kernel-compat" -I"$(DRBD)/drbd/drbd-kernel-compat" -I"$(DRBD)/drbd/drbd-headers/uapi" -I"$(DRBD)/drbd/drbd-headers/linux"
 MINGW_INCLUDES=-I$(REACTOS_BUILD)/xdk -I$(REACTOS_ROOT)/ddk -I$(REACTOS_ROOT)/psdk -I$(REACTOS_ROOT)/reactos -I$(REACTOS_ROOT)/ndk -I$(REACTOS_ROOT)/crt -nostdinc -I$(REACTOS_ROOT)/lib/pseh/include
 
 DRBD_TMPSRCDIR=$(DRBDTMP)/drbd/
@@ -250,6 +250,11 @@ endif
 # .. and probably older ones as well, but we don't care anymore.
 ifeq ($(DRBD),drbd-9.2)
 DRBD_SOURCES += drbd_nla.c
+endif
+
+# Netlink magic has changed:
+ifeq ($(DRBD),drbd-9.3)
+DRBD_SOURCES += drbd-headers/linux/drbd_nl_gen.c
 endif
 
 TMP_DRBD_FILES = $(addprefix $(DRBD_TMPSRCDIR), $(DRBD_SOURCES))

@@ -1,6 +1,9 @@
 #ifndef __NET_GENETLINK_H
 #define __NET_GENETLINK_H
 
+#include <linux/list.h>
+#include <linux/netlink.h>
+
 struct genl_family;
 
 struct genl_multicast_group {

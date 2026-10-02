@@ -10,6 +10,7 @@
 #include <linux/list.h>
 #include <uapi/linux/netlink.h>
 #include <linux/skbuff.h>
+#include <linux/printk.h>
 
 static inline struct nlmsghdr *nlmsg_hdr(const struct sk_buff *skb)
 {
@@ -51,6 +52,7 @@ struct genl_ops
     u8    cmd;
     unsigned int		flags;
     const struct nla_policy	*policy;
+    unsigned int maxattr;
     int (*doit)(struct sk_buff *skb, struct genl_info *info);
     int (*dumpit)(struct sk_buff *skb, struct netlink_callback *cb);
     int (*done)(struct netlink_callback *cb);
@@ -147,6 +149,7 @@ struct genl_family
         u8                      n_ops;
         const struct genl_ops * ops;
         u8                      n_mcgrps;
+	u8			resv_start_op;
         const struct genl_multicast_group *mcgrps;
         struct module           *module;
 
@@ -252,6 +255,9 @@ struct nla_policy
 {
     __u16		type;
     __u16		len;
+    const struct nla_policy *nested_policy;
+    u8 validation_type;
+    s16 min, max;
 };
 
 extern int		nla_validate(struct nlattr *head, int len, int maxtype,
@@ -1005,6 +1011,50 @@ struct netlink_skb_parms {
 };
 
 #define NETLINK_CB(skb)		(*(struct netlink_skb_parms*)&((skb)->cb))
+
+/* Those are needed by DRBD 9.3: */
+
+enum nla_policy_validation {
+	NLA_VALIDATE_NONE,
+	NLA_VALIDATE_RANGE,
+	NLA_VALIDATE_RANGE_WARN_TOO_LONG,
+	NLA_VALIDATE_MIN,
+	NLA_VALIDATE_MAX,
+	NLA_VALIDATE_MASK,
+	NLA_VALIDATE_RANGE_PTR,
+	NLA_VALIDATE_FUNCTION,
+};
+
+#define _NLA_POLICY_NESTED(maxattr, policy) \
+	{ .type = NLA_NESTED, .nested_policy = policy, .len = maxattr }
+#define _NLA_POLICY_NESTED_ARRAY(maxattr, policy) \
+	{ .type = NLA_NESTED_ARRAY, .nested_policy = policy, .len = maxattr }
+#define NLA_POLICY_NESTED(policy) \
+	_NLA_POLICY_NESTED(ARRAY_SIZE(policy) - 1, policy)
+
+// was: 	.type = NLA_ENSURE_INT_OR_BINARY_TYPE(tp)
+#define NLA_POLICY_MAX(tp, _max) {			\
+	.type = 0,	\
+	.validation_type = NLA_VALIDATE_MAX,		\
+	.max = _max,					\
+}
+
+#define NLA_POLICY_MAX_LEN(_len)	NLA_POLICY_MAX(NLA_BINARY, _len)
+
+/**
+ * nla_put_u64_64bit - Add a u64 netlink attribute to a skb and align it
+ * @skb: socket buffer to add attribute to
+ * @attrtype: attribute type
+ * @value: numeric value
+ * @padattr: attribute type for the padding
+ */
+static inline int nla_put_u64_64bit(struct sk_buff *skb, int attrtype,
+				    u64 value, int padattr)
+{
+	u64 tmp = value;
+
+	return nla_put_64bit(skb, attrtype, sizeof(u64), &tmp, padattr);
+}
 
 #endif
 
