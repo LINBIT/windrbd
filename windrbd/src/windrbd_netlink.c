@@ -52,7 +52,7 @@ static struct genl_reply *find_or_create_reply(u32 portid)
 	struct genl_reply *g;
 	g = find_reply(portid);
 	if (g == NULL) {
-		g = kmalloc(sizeof(*g), GFP_KERNEL);
+		g = kzalloc(sizeof(*g), GFP_KERNEL);
 		if (g == NULL)
 			return NULL;
 		g->portid = portid;
@@ -66,7 +66,7 @@ static struct genl_reply_buffer *new_buffer(struct genl_reply *r)
 {
 	struct genl_reply_buffer *b;
 
-	b = kmalloc(sizeof(*b), GFP_KERNEL);
+	b = kzalloc(sizeof(*b), GFP_KERNEL);
 	if (b == NULL)
 		return NULL;
 
@@ -289,7 +289,7 @@ static int do_genlmsg_unicast(struct sk_buff *skb, u32 portid)
 	if (buffer == NULL)
 		goto out_mutex;
 
-	buffer->buf = kmalloc(skb->len, GFP_KERNEL);
+	buffer->buf = kzalloc(skb->len, GFP_KERNEL);
 	if (buffer->buf == NULL)
 		goto out_mutex;
 		/* TODO: clean up. */
@@ -365,7 +365,7 @@ int windrbd_join_multicast_group(u32 portid, const char *name, struct _FILE_OBJE
 {
 	struct genl_multicast_element *m;
 
-	m = kmalloc(sizeof(*m), GFP_KERNEL);
+	m = kzalloc(sizeof(*m), GFP_KERNEL);
 	if (m == NULL)
 		return -ENOMEM;
 
@@ -402,7 +402,7 @@ static struct genl_info *genl_info_new(struct nlmsghdr * nlh)
 	if (!info)
 		return NULL;
 
-	info->attrs = kmalloc(sizeof(*info->attrs)*DRBD_MAX_ATTRS, GFP_KERNEL);
+	info->attrs = kzalloc(sizeof(*info->attrs)*DRBD_MAX_ATTRS, GFP_KERNEL);
 	if (!info->attrs) {
 		kfree(info);
 		return NULL;
