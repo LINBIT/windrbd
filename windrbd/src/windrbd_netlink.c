@@ -678,10 +678,14 @@ int windrbd_process_netlink_packet(void *msg, size_t msg_size)
 		goto out_free_info;
 	}
 
+#ifdef DRBD_9_2
+	drbd_tla_parse(nlh, info->attrs);
+#else	/* netlink internals changed with DRBD 9.3 */
 	nla_parse(info->attrs, op->maxattr,
 		nlmsg_attrdata(nlh, GENL_HDRLEN + the_windrbd_netlink_family->hdrsize),
 		nlmsg_attrlen(nlh, GENL_HDRLEN + the_windrbd_netlink_family->hdrsize),
 		op->policy);
+#endif
 
 	if (!nlmsg_ok(nlh, msg_size)) {
 		ret = -EINVAL;
