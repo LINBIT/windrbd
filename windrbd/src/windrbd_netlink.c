@@ -670,15 +670,20 @@ int windrbd_process_netlink_packet(void *msg, size_t msg_size)
 	if (info == NULL)
 		return -ENOMEM;
 
-	drbd_tla_parse(nlh, info->attrs);
-	if (!nlmsg_ok(nlh, msg_size)) {
-		ret = -EINVAL;
-		goto out_free_info;
-	}
 	unsigned int cmd = info->genlhdr->cmd;
 	struct genl_ops *op = get_drbd_genl_ops(cmd);
 
 	if (!op) {
+		ret = -EINVAL;
+		goto out_free_info;
+	}
+
+	nla_parse(info->attrs, op->maxattr,
+		nlmsg_attrdata(nlh, GENL_HDRLEN + the_windrbd_netlink_family->hdrsize),
+		nlmsg_attrlen(nlh, GENL_HDRLEN + the_windrbd_netlink_family->hdrsize),
+		op->policy);
+
+	if (!nlmsg_ok(nlh, msg_size)) {
 		ret = -EINVAL;
 		goto out_free_info;
 	}
