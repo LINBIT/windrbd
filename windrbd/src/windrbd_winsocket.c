@@ -650,7 +650,6 @@ static void SocketsDeinit(void)
 	InterlockedExchange(&wsk_state, WSK_DEINITIALIZED);
 }
 
-/*
 static int disconnect_socket(struct socket *socket)
 {
 	struct _KEVENT event;
@@ -681,6 +680,8 @@ static int disconnect_socket(struct socket *socket)
 	return winsock_to_linux_error(status);
 }
 
+/*
+ 
 static void drain_send_buffer(struct socket *socket)
 {
 	if (socket->error_status != 0)
@@ -866,10 +867,9 @@ static void close_socket(struct socket *socket)
 		 * socket.
 		 */
 
-/*
 		if (socket->error_status == 0)
 			disconnect_socket(socket);
-*/
+
 		(void) ((PWSK_PROVIDER_BASIC_DISPATCH) socket->wsk_socket->Dispatch)->WskCloseSocket(socket->wsk_socket, Irp);
 		socket->wsk_socket = NULL;
 
