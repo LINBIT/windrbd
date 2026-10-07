@@ -422,7 +422,7 @@ clean:
 	rm -rf $(DRBDTMP)
 	rm -rf drbd*-tmp
 	make -C generate-cat-file clean
-	make -C drbd-utils clean
+	make -C drbd-utils distclean
 	rm -f drbd-utils-*.log
 	rm -f generate-cat-file-*.log
 	rm -f inno-setup.log
