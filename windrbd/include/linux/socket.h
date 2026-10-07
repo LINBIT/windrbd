@@ -7,6 +7,7 @@
 #include <linux/net/sock.h>
 #include <linux/mutex.h>
 #include <linux/fs.h>
+#include <linux/wait.h>
 #include <wsk.h>	/* for struct sockaddr_storage */
 
 /* drbd_headers.h includes this and uses a struct bio * later ... */

@@ -260,7 +260,7 @@ endif
 TMP_DRBD_FILES = $(addprefix $(DRBD_TMPSRCDIR), $(DRBD_SOURCES))
 
 WINDRBD_SRCDIR = ./windrbd/src/
-WINDRBD_SOURCES = Attr.c disp.c drbd_windows.c hweight.c \
+WINDRBD_SOURCES = disp.c drbd_windows.c hweight.c \
                 idr.c mempool.c printk-to-syslog.c \
                 seq_file.c slab.c util.c \
                 windrbd_device.c windrbd_module.c \
@@ -281,7 +281,7 @@ WINDRBD_FILES = $(addprefix $(WINDRBD_SRCDIR), $(WINDRBD_SOURCES))
 LINUX_SRCDIR = ./windrbd/src/from-linux/
 # TODO: lib/vsprintf.c does not compile, use the Windows counterpart ...
 # TODO: net/core/skbuff.c also does not compile however we don't need it at the moment.
-LINUX_SOURCES = lib/kstrtox.c mm/util.c lib/kasprintf.c block/genhd.c block/blk-settings.c kernel/time/timeconv.c kernel/time/time.c lib/rbtree.c lib/string.c kernel/params.c lib/crypto/sha1.c crypto/sha1_generic.c crypto/shash.c crypto/api.c crypto/algapi.c lib/crc32.c lib/libcrc32c.c crypto/crc32_generic.c crypto/crc32c_generic.c crypto/hmac.c crypto/md5.c
+LINUX_SOURCES = lib/kstrtox.c mm/util.c lib/kasprintf.c block/genhd.c block/blk-settings.c kernel/time/timeconv.c kernel/time/time.c lib/rbtree.c lib/string.c kernel/params.c lib/crypto/sha1.c crypto/sha1_generic.c crypto/shash.c crypto/api.c crypto/algapi.c lib/crc32.c lib/libcrc32c.c crypto/crc32_generic.c crypto/crc32c_generic.c crypto/hmac.c crypto/md5.c lib/nlattr.c
 LINUX_FILES = $(addprefix $(LINUX_SRCDIR), $(LINUX_SOURCES))
 
 ifeq ($(ARCH), i686)
