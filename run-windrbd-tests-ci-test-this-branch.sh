@@ -13,7 +13,7 @@ export DRBD_TEST_DOCKER_IMAGE=$LINBIT_DOCKER_REGISTRY/drbd9-tests
 # which we also check and use for provisioning.
 # Update: for provisioning Linux VMs the exact version is required.
 # So we have to update this every time we switch to a newer DRBD version:
-export DRBD_VERSION=9.2.19
+export DRBD_VERSION=9.2.20
 export DRBD_UTILS_VERSION=9.0.0.latest-*
 # export SKIP_PULL=true
 # for cross_platform:
@@ -34,9 +34,9 @@ export VIRTER_TIME_SSH_PING_COUNT=600
 # export VIRTER_TIME_SHUTDOWN_TIMEOUT=1
 export VIRTER_TIME_SHUTDOWN_TIMEOUT=300s
 
-time ./virter/run-test.sh --variant=windows
+# time ./virter/run-test.sh --variant=windows
 
-# time ./virter/run-test.sh --variant=windows --repeats=3
+time ./virter/run-test.sh --variant=windows --repeats=3
 # err=$?
 # time ./virter/run-test.sh --variant=cross_platform --repeats=3
 # err2=$?
