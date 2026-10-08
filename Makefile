@@ -217,6 +217,9 @@ endif
 
 DEFINES+=-DBLKDEV_ISSUE_ZEROOUT_EXPORTED=1
 
+# needed for nlattr.c:
+DEFINES+=-DCONFIG_NET=1
+
 ifeq ($(ARCH), x86_64)
 DEFINES+=-D_WIN64 -DCONFIG_64BIT -D__x86_64
 endif

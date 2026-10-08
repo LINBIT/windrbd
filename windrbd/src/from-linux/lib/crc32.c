@@ -26,6 +26,7 @@
 
 /* see: Documentation/staging/crc32.rst for a description of algorithms */
 
+#include <linux/crypto.h>
 #include <linux/crc32.h>
 #include <linux/crc32poly.h>
 #include <linux/module.h>

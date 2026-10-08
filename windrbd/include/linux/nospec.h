@@ -6,8 +6,10 @@
 #ifndef _LINUX_NOSPEC_H
 #define _LINUX_NOSPEC_H
 
+#include <linux/types.h>
 #include <linux/compiler.h>
 #include <asm/barrier.h>
+#include <asm/bitsperlong.h>
 
 struct task_struct;
 
@@ -33,8 +35,8 @@ static inline unsigned long array_index_mask_nospec(unsigned long index,
 	 * thinks the mask is not needed. The compiler does not take
 	 * into account the value of @index under speculation.
 	 */
-	OPTIMIZER_HIDE_VAR(index);
-	return ~(long)(index | (size - 1UL - index)) >> (BITS_PER_LONG - 1);
+//	OPTIMIZER_HIDE_VAR(index);
+	return ~(LONG_PTR)(index | (size - 1UL - index)) >> (BITS_PER_LONG - 1);
 }
 #endif
 

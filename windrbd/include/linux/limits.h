@@ -6,8 +6,6 @@
 #include <linux/types.h>
 // #include <vdso/limits.h>
 
-#if 0
-
 #define SIZE_MAX	(~(size_t)0)
 #define SSIZE_MAX	((ssize_t)(SIZE_MAX >> 1))
 #define PHYS_ADDR_MAX	(~(phys_addr_t)0)
@@ -20,7 +18,6 @@
 #define U16_MAX		((u16)~0U)
 #define S16_MAX		((s16)(U16_MAX >> 1))
 #define S16_MIN		((s16)(-S16_MAX - 1))
-#endif
 
 #define U32_MAX		((u32)~0U)
 #define U32_MIN		((u32)0)
