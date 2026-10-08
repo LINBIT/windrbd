@@ -11,7 +11,10 @@
 
 struct net;
 
-void do_trace_netlink_extack(const char *msg);
+static inline void do_trace_netlink_extack(const char *msg)
+{
+	printk("Netlink error: %s\n", msg);
+}
 
 static inline struct nlmsghdr *nlmsg_hdr(const struct sk_buff *skb)
 {
@@ -270,11 +273,7 @@ netlink_skb_clone(struct sk_buff *skb, gfp_t gfp_mask)
  *	use enormous buffer sizes on recvmsg() calls just to avoid
  *	MSG_TRUNC when PAGE_SIZE is very large.
  */
-#if PAGE_SIZE < 8192UL
-#define NLMSG_GOODSIZE	SKB_WITH_OVERHEAD(PAGE_SIZE)
-#else
-#define NLMSG_GOODSIZE	SKB_WITH_OVERHEAD(8192UL)
-#endif
+#define NLMSG_GOODSIZE PAGE_SIZE
 
 #define NLMSG_DEFAULT_SIZE (NLMSG_GOODSIZE - NLMSG_HDRLEN)
 
@@ -357,5 +356,10 @@ bool netlink_ns_capable(const struct sk_buff *skb,
 bool netlink_capable(const struct sk_buff *skb, int cap);
 bool netlink_net_capable(const struct sk_buff *skb, int cap);
 #endif
+
+/* Those two now patched into drbd_nl.c */
+extern struct genl_ops * get_drbd_genl_ops(u8 cmd);
+extern int drbd_tla_parse(struct nlmsghdr *nlh, struct nlattr **attr);
+extern const char *windrbd_genl_cmd_to_str(u8 cmd);
 
 #endif	/* __LINUX_NETLINK_H */

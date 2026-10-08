@@ -1,3 +1,4 @@
+#include <linux/genetlink.h>
 #include <windrbd/windrbd_ioctl.h>
 #include <linux/list.h>
 #include <linux/gfp.h>

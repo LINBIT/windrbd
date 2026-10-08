@@ -61,7 +61,15 @@ typedef struct skb_frag {
 	unsigned int offset;
 } skb_frag_t;
 
-#define skb_shinfo(SKB)	((struct skb_shared_info *)(skb_end_pointer(SKB)))
+/*
+
+// #define skb_shinfo(SKB)	((struct skb_shared_info *)(skb_end_pointer(SKB)))
+
+
+#define SKB_DATA_ALIGN(X)	ALIGN(X, SMP_CACHE_BYTES)
+#define SKB_WITH_OVERHEAD(X)	\
+	((X) - SKB_DATA_ALIGN(sizeof(struct skb_buff)))
+*/
 
 /**
  *	skb_tailroom - bytes at buffer end

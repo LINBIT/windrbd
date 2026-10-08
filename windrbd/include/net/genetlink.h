@@ -488,7 +488,7 @@ int genlmsg_multicast(const struct genl_family *family,
  */
 int genlmsg_multicast_allns(const struct genl_family *family,
 			    struct sk_buff *skb, u32 portid,
-			    unsigned int group, gfp_t flags);
+			    unsigned int group);
 
 /**
  * genlmsg_unicast - unicast a netlink message
@@ -547,6 +547,7 @@ static inline int genlmsg_total_size(int payload)
 	return NLMSG_ALIGN(genlmsg_msg_size(payload));
 }
 
+#if 0
 /**
  * genlmsg_new - Allocate a new generic netlink message
  * @payload: size of the message payload
@@ -556,6 +557,9 @@ static inline struct sk_buff *genlmsg_new(size_t payload, gfp_t flags)
 {
 	return nlmsg_new(genlmsg_total_size(payload), flags);
 }
+#endif
+
+struct sk_buff *genlmsg_new(size_t payload, gfp_t flags);
 
 #if 0
 /**

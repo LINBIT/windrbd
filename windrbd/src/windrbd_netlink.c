@@ -304,11 +304,11 @@ out_mutex:
 	return ret;
 }
 
-int genlmsg_unicast(struct sk_buff *skb, struct genl_info *info)
+int genlmsg_unicast(struct net *net, struct sk_buff *skb, u32 portid)
 {
 	int ret;
 
-	ret = do_genlmsg_unicast(skb, info->snd_portid);
+	ret = do_genlmsg_unicast(skb, portid);
 	nlmsg_free(skb);
 	return ret;
 }
@@ -347,7 +347,7 @@ int drbd_genl_multicast_events(struct sk_buff * skb, gfp_t flags)
 }
 */
 
-int genlmsg_multicast(struct sk_buff *skb, u32 portid,
+int genlmsg_multicast(const struct genl_family *family, struct sk_buff *skb, u32 portid,
 		      unsigned int group, gfp_t flags)
 {
 	return do_genl_multicast(skb, "events");
@@ -407,10 +407,8 @@ static struct genl_info *genl_info_new(struct nlmsghdr * nlh)
 		kfree(info);
 		return NULL;
 	}
-	info->seq = nlh->nlmsg_seq;
 	info->nlhdr = nlh;
 	info->genlhdr = nlmsg_data(nlh);
-	info->userhdr = genlmsg_data(nlmsg_data(nlh));
 	info->snd_seq = nlh->nlmsg_seq;
 	info->snd_portid = nlh->nlmsg_pid;
 

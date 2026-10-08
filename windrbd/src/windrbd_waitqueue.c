@@ -12,6 +12,7 @@
 #include <linux/jiffies.h>
 #include <linux/printk.h>
 #include <linux/completion.h>
+#include "windrbd_internal.h"
 
 	/* Timeout is in jiffies (usually 1ms on WinDRBD)
          * Returns -EINTR, -ETIMEOUT or 0

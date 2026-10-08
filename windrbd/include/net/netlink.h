@@ -472,6 +472,7 @@ struct nla_policy {
 	.max = _len						\
 }
 #define NLA_POLICY_MIN_LEN(_len)	NLA_POLICY_MIN(NLA_BINARY, _len)
+#define NLA_POLICY_MAX_LEN(_len)	NLA_POLICY_MAX(NLA_BINARY, _len)
 
 /**
  * struct nl_info - netlink source information
@@ -680,11 +681,10 @@ nlmsg_next(const struct nlmsghdr *nlh, int *remaining)
  */
 static inline int nla_parse(struct nlattr **tb, int maxtype,
 			    const struct nlattr *head, int len,
-			    const struct nla_policy *policy,
-			    struct netlink_ext_ack *extack)
+			    const struct nla_policy *policy)
 {
 	return __nla_parse(tb, maxtype, head, len, policy,
-			   NL_VALIDATE_STRICT, extack);
+			   NL_VALIDATE_STRICT, NULL);
 }
 
 /**
@@ -1005,6 +1005,7 @@ static inline struct nlmsghdr *nlmsg_put_answer(struct sk_buff *skb,
 			 type, payload, flags);
 }
 
+#if 0
 /**
  * nlmsg_new - Allocate a new netlink message
  * @payload: size of the message payload
@@ -1017,6 +1018,9 @@ static inline struct sk_buff *nlmsg_new(size_t payload, gfp_t flags)
 {
 	return alloc_skb(nlmsg_total_size(payload), flags);
 }
+#endif
+
+struct sk_buff *nlmsg_new(size_t payload, gfp_t flags);
 
 /**
  * nlmsg_end - Finalize a netlink message
@@ -1071,6 +1075,7 @@ static inline void nlmsg_cancel(struct sk_buff *skb, struct nlmsghdr *nlh)
 	nlmsg_trim(skb, nlh);
 }
 
+#if 0
 /**
  * nlmsg_free - free a netlink message
  * @skb: socket buffer of netlink message
@@ -1079,6 +1084,9 @@ static inline void nlmsg_free(struct sk_buff *skb)
 {
 	kfree_skb(skb);
 }
+#endif
+
+void nlmsg_free(struct sk_buff *skb);
 
 /**
  * nlmsg_multicast - multicast a netlink message

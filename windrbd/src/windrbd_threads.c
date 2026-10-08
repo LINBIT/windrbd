@@ -30,7 +30,7 @@ static spinlock_t thread_list_lock;
 static pid_t next_pid;
 static spinlock_t next_pid_lock;
 
-static struct task_struct *__find_thread(PKTHREAD id)
+static struct task_struct *__find_thread(void *id)
 {
 	struct task_struct *t;
 
@@ -43,7 +43,7 @@ static struct task_struct *__find_thread(PKTHREAD id)
 
 
 	/* NO printk's here, used internally by printk (via current). */
-struct task_struct* windrbd_find_thread(PKTHREAD id)
+struct task_struct* windrbd_find_thread(void *id)
 {
 	struct task_struct *t;
 	KIRQL flags;

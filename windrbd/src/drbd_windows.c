@@ -2411,11 +2411,6 @@ void *genlmsg_put(struct sk_buff *skb, u32 portid, u32 seq,
 	return (char *) hdr + GENL_HDRLEN;
 }
 
-void genlmsg_cancel(struct sk_buff *skb, void *hdr)
-{
-
-}
-
 int ___ratelimit(struct ratelimit_state *rs, const char *func)
 {
 	return 1;
