@@ -730,7 +730,7 @@ int windrbd_process_netlink_packet(void *msg, size_t msg_size)
 		return -ENOMEM;
 
 	unsigned int cmd = info->genlhdr->cmd;
-	struct genl_ops *op = get_drbd_genl_ops(cmd);
+	const struct genl_ops *op = get_drbd_genl_ops(cmd);
 
 	if (!op) {
 		ret = -EINVAL;
@@ -791,6 +791,6 @@ out_free_info:
 
 bool drbd_op_is_known(int cmd)
 {
-	struct genl_ops *op = get_drbd_genl_ops(cmd);
+	const struct genl_ops *op = get_drbd_genl_ops(cmd);
 	return op != NULL;
 }

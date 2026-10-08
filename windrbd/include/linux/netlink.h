@@ -299,7 +299,7 @@ struct netlink_callback {
 		/* args is deprecated. Cast a struct over ctx instead
 		 * for proper type safety.
 		 */
-		long		args[6];
+		LONG_PTR	args[6];
 	};
 };
 
@@ -358,7 +358,7 @@ bool netlink_net_capable(const struct sk_buff *skb, int cap);
 #endif
 
 /* Those two now patched into drbd_nl.c */
-extern struct genl_ops * get_drbd_genl_ops(u8 cmd);
+extern const struct genl_ops *get_drbd_genl_ops(u8 cmd);
 extern int drbd_tla_parse(struct nlmsghdr *nlh, struct nlattr **attr);
 extern const char *windrbd_genl_cmd_to_str(u8 cmd);
 

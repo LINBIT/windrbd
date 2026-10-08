@@ -6,7 +6,9 @@
 #include <linux/types.h>
 // #include <vdso/limits.h>
 
+#ifndef SIZE_MAX
 #define SIZE_MAX	(~(size_t)0)
+#endif
 #define SSIZE_MAX	((ssize_t)(SIZE_MAX >> 1))
 #define PHYS_ADDR_MAX	(~(phys_addr_t)0)
 

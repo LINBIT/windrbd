@@ -2753,14 +2753,14 @@ struct blk_plug_cb *blk_check_plugged(blk_plug_cb_fn unplug, void *data,
 
 sector_t windrbd_get_capacity(struct block_device *bdev)
 {
-	long long d_size;
-
 	if (bdev == NULL) {
 		printk(KERN_WARNING "Warning: bdev is NULL in windrbd_get_capacity\n");
 		return 0;
 	}
 
 #ifndef CONFIG_HAVE_PNP_NOTIFICATION
+	long long d_size;
+
 	if (bdev->is_backing_device) {
 		d_size = windrbd_get_volsize(bdev);
 		if (d_size == -1)
