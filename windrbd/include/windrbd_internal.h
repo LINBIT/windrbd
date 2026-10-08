@@ -24,10 +24,16 @@
 
 #include <linux/types.h>
 #include <linux/blk_types.h>
-#include <linux/genetlink.h>
+
+/* Don't #include linux/genetlink.h here, we just need this: */
+#ifndef GENL_NAMSIZ
+#define GENL_NAMSIZ 16
+#endif
+
 #include <windrbd_config.h>
 #include <windrbd/windrbd_ioctl.h>
 #include <windrbd.h>
+
 
 extern NTSTATUS __attribute__((stdcall)) mvolAddDevice(IN PDRIVER_OBJECT DriverObject, IN PDEVICE_OBJECT PhysicalDeviceObject);
 

@@ -442,6 +442,7 @@ static inline void genlmsg_cancel(struct sk_buff *skb, void *hdr)
 		nlmsg_cancel(skb, hdr - GENL_HDRLEN - NLMSG_HDRLEN);
 }
 
+#if 0
 /**
  * genlmsg_multicast_netns - multicast a netlink message to a specific netns
  * @family: the generic netlink family
@@ -461,6 +462,8 @@ static inline int genlmsg_multicast_netns(const struct genl_family *family,
 	return nlmsg_multicast(net->genl_sock, skb, portid, group, flags);
 }
 
+#endif
+
 /**
  * genlmsg_multicast - multicast a netlink message to the default netns
  * @family: the generic netlink family
@@ -469,13 +472,9 @@ static inline int genlmsg_multicast_netns(const struct genl_family *family,
  * @group: offset of multicast group in groups array
  * @flags: allocation flags
  */
-static inline int genlmsg_multicast(const struct genl_family *family,
-				    struct sk_buff *skb, u32 portid,
-				    unsigned int group, gfp_t flags)
-{
-	return genlmsg_multicast_netns(family, &init_net, skb,
-				       portid, group, flags);
-}
+int genlmsg_multicast(const struct genl_family *family,
+		    struct sk_buff *skb, u32 portid,
+		    unsigned int group, gfp_t flags);
 
 /**
  * genlmsg_multicast_allns - multicast a netlink message to all net namespaces
@@ -497,10 +496,8 @@ int genlmsg_multicast_allns(const struct genl_family *family,
  * @skb: netlink message as socket buffer
  * @portid: netlink portid of the destination socket
  */
-static inline int genlmsg_unicast(struct net *net, struct sk_buff *skb, u32 portid)
-{
-	return nlmsg_unicast(net->genl_sock, skb, portid);
-}
+int genlmsg_unicast(struct net *net, struct sk_buff *skb, u32 portid);
+
 
 /**
  * genlmsg_reply - reply to a request
@@ -509,7 +506,7 @@ static inline int genlmsg_unicast(struct net *net, struct sk_buff *skb, u32 port
  */
 static inline int genlmsg_reply(struct sk_buff *skb, struct genl_info *info)
 {
-	return genlmsg_unicast(genl_info_net(info), skb, info->snd_portid);
+	return genlmsg_unicast(&init_net, skb, info->snd_portid);
 }
 
 /**
@@ -560,6 +557,7 @@ static inline struct sk_buff *genlmsg_new(size_t payload, gfp_t flags)
 	return nlmsg_new(genlmsg_total_size(payload), flags);
 }
 
+#if 0
 /**
  * genl_set_err - report error to genetlink broadcast listeners
  * @family: the generic netlink family
@@ -590,4 +588,6 @@ static inline int genl_has_listeners(const struct genl_family *family,
 	group = family->mcgrp_offset + group;
 	return netlink_has_listeners(net->genl_sock, group);
 }
+#endif
+
 #endif	/* __NET_GENERIC_NETLINK_H */

@@ -5,7 +5,9 @@
 #include <linux/types.h>
 #include <linux/netlink.h>
 
+#ifndef GENL_NAMSIZ
 #define GENL_NAMSIZ	16	/* length of family name */
+#endif
 
 #define GENL_MIN_ID	NLMSG_MIN_TYPE
 #define GENL_MAX_ID	1023

@@ -3,6 +3,8 @@
 
 #include <net/netmem.h>
 #include <linux/numa.h>
+#include <linux/slab.h>
+#include <linux/string.h>
 
 struct sk_buff
 {
@@ -72,7 +74,7 @@ static inline int skb_tailroom(const struct sk_buff *skb)
 	return skb->end - skb->tail;
 }
 
-static inline unsigned char *skb_tail_pointer(const struct sk_buff *skb)
+static inline unsigned char *skb_tail_pointer(struct sk_buff *skb)
 {
 	return skb->data + skb->tail;
 }
@@ -95,10 +97,8 @@ static inline void *__skb_put(struct sk_buff *skb, unsigned int len)
 static inline struct sk_buff *alloc_skb(unsigned int size,
 					gfp_t priority)
 {
-	return __alloc_skb(size, priority, 0, NUMA_NO_NODE);
+	return kmalloc(sizeof(struct sk_buff)+size, priority);
 }
-
-void __kfree_skb(struct sk_buff *skb);
 
 /**
  *	kfree_skb - free an sk_buff with 'NOT_SPECIFIED' reason
@@ -106,7 +106,18 @@ void __kfree_skb(struct sk_buff *skb);
  */
 static inline void kfree_skb(struct sk_buff *skb)
 {
-	__kfree_skb(skb);
+	kfree(skb);
+}
+
+static inline void skb_trim(struct sk_buff *skb, unsigned int len)
+{
+	if (len < skb->len) {
+		skb->len = len;
+		if (skb->end > len)
+			skb->end = len;
+		if (skb->tail > len)
+			skb->tail = len;
+	}
 }
 
 #endif

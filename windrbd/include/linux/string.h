@@ -12,6 +12,16 @@ extern char *kstrdup(const char *s, gfp_t gfp) __malloc;
 	/* See string.c: */
 extern ssize_t strscpy(char *dest, const char *src, size_t count);
 
+static inline void *kmemdup(const void *src, size_t len, gfp_t gfp)
+{
+	void *p;
+
+	p = kmalloc(len, gfp);
+	if (p)
+		memcpy(p, src, len);
+	return p;
+}
+
 /**
  * memzero_explicit - Fill a region of memory (e.g. sensitive
  *                    keying data) with 0s.

@@ -1592,7 +1592,7 @@ static inline int nla_put_flag(struct sk_buff *skb, int attrtype)
  * @padattr: attribute type for the padding
  */
 static inline int nla_put_msecs(struct sk_buff *skb, int attrtype,
-				unsigned long njiffies, int padattr)
+				ULONG_PTR njiffies, int padattr)
 {
 	u64 tmp = jiffies_to_msecs(njiffies);
 
@@ -1989,7 +1989,7 @@ static inline bool nla_need_padding_for_64bit(struct sk_buff *skb)
 	 * nlattr header for next attribute, will make nla_data()
 	 * 8-byte aligned.
 	 */
-	if (IS_ALIGNED((unsigned long)skb_tail_pointer(skb), 8))
+	if (IS_ALIGNED((ULONG_PTR)skb_tail_pointer(skb), 8))
 		return true;
 #endif
 	return false;
