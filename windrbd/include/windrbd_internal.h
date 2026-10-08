@@ -166,7 +166,7 @@ void windrbd_reap_threads(void);
 	/* This waits forever, only use this on driver unload */
 void windrbd_reap_all_threads(void);
 
-struct task_struct* windrbd_find_thread(PKTHREAD id);
+struct task_struct* windrbd_find_thread(void *id);
 
         /* Use this to create a task_struct for a Windows thread
          * This is needed so we can call wait_event_XXX functions
