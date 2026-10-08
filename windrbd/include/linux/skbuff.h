@@ -30,7 +30,26 @@ struct sk_buff
 	unsigned char data[1];
 };
 
-extern unsigned char *skb_put(struct sk_buff *skb, unsigned int len);
+extern void *skb_put(struct sk_buff *skb, unsigned int len);
+
+static inline void *skb_put_zero(struct sk_buff *skb, unsigned int len)
+{
+	void *tmp = skb_put(skb, len);
+
+	memset(tmp, 0, len);
+
+	return tmp;
+}
+
+static inline void *skb_put_data(struct sk_buff *skb, const void *data,
+				 unsigned int len)
+{
+	void *tmp = skb_put(skb, len);
+
+	memcpy(tmp, data, len);
+
+	return tmp;
+}
 
 static inline unsigned int skb_headlen(const struct sk_buff *skb)
 {

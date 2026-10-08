@@ -2,13 +2,74 @@
 #include <windrbd_internal.h>
 #include <linux/kthread.h>
 
+const struct genl_family *the_windrbd_netlink_family;
+
+int genl_register_family(struct genl_family *family)
+{
+	the_windrbd_netlink_family = family;
+
+	return 0;
+}
+
+int genl_unregister_family(const struct genl_family *f)
+{
+	the_windrbd_netlink_family = NULL;
+
+	return 0;
+}
+
+void *skb_put(struct sk_buff *skb, unsigned int len)
+{
+	unsigned char *tmp = skb_tail_pointer(skb);
+	skb->tail += len;
+	skb->len  += len;
+
+	if (skb->tail > skb->end)
+		printk("drbd:skb_put: skb_over_panic\n");
+
+	return tmp;
+}
+
+struct nlmsghdr *
+__nlmsg_put(struct sk_buff *skb, u32 portid, u32 seq, int type, int len, int flags)
+{
+	struct nlmsghdr *nlh;
+	int size = nlmsg_msg_size(len);
+
+	nlh = skb_put(skb, NLMSG_ALIGN(size));
+	nlh->nlmsg_type = type;
+	nlh->nlmsg_len = size;
+	nlh->nlmsg_flags = flags;
+	nlh->nlmsg_pid = portid;
+	nlh->nlmsg_seq = seq;
+	if (!__builtin_constant_p(size) || NLMSG_ALIGN(size) - size != 0)
+		memset(nlmsg_data(nlh) + len, 0, NLMSG_ALIGN(size) - size);
+	return nlh;
+}
+
+void *genlmsg_put(struct sk_buff *skb, u32 portid, u32 seq,
+		  const struct genl_family *family, int flags, u8 cmd)
+{
+	struct nlmsghdr *nlh;
+	struct genlmsghdr *hdr;
+
+	nlh = nlmsg_put(skb, portid, seq, family->id, GENL_HDRLEN + family->hdrsize, flags);
+	if (nlh == NULL)
+		return NULL;
+
+	hdr = nlmsg_data(nlh);
+	hdr->cmd = cmd;
+	hdr->version = family->version;
+	hdr->reserved = 0;
+
+	return (char *) hdr + GENL_HDRLEN;
+}
+
         /* See include/net/netlink.h: the register function sets
          * this variable to the static drbd_genl_family defined
          * somewhere magically in drbd-headers/linux/genl_magic
          * something.
          */
-
-const struct genl_family *the_windrbd_netlink_family;
 
 struct genl_reply_buffer {
 	struct list_head list;
