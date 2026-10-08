@@ -2,6 +2,7 @@
 #define __LINUX_SKBUFF_H
 
 #include <net/netmem.h>
+#include <linux/numa.h>
 
 struct sk_buff
 {
