@@ -25,6 +25,8 @@ TODO: Code quality: Update rbtree.c, attr.c, idr.c, hweight.c from Linux kernel 
 	or so ...)
 	better not .. we need to patch :)
 
+	Done for attr.c now. Needed for DRBD 9.3
+
 TODO: Code quality: Fix drbd-utils compiler warnings
 
 TODO: Feature: Understand SCSI addressing
@@ -35,15 +37,6 @@ TODO: Feature: Understand SCSI addressing
 TODO: Test: IPv6
 
 	Doesn't work, but this might be an Ubuntu issue.
-
-TODO: Feature: Use next generation crypto API for secure handshake.
-
-	And maybe also for verify-alg.
-	See:
-
-https://docs.microsoft.com/en-us/windows/win32/seccng/cng-features#kernel-mode-support
-
-	No: take the crypt implementation from Linux.
 
 TODO: Feature: make debugfs work
 
@@ -8785,4 +8778,13 @@ Done: Code quality: remove unneeded CygWin deliverables
 	CygWin
 
 Done: Code quality: Remove cmd scripts (all of them)
+
+Rejected: Feature: Use next generation crypto API for secure handshake.
+
+	And maybe also for verify-alg.
+	See:
+
+https://docs.microsoft.com/en-us/windows/win32/seccng/cng-features#kernel-mode-support
+
+	No: take the crypt implementation from Linux.
 
