@@ -37,6 +37,7 @@ TODO: Feature: Understand SCSI addressing
 TODO: Test: IPv6
 
 	Doesn't work, but this might be an Ubuntu issue.
+	Should work meanwhile, retest
 
 TODO: Feature: make debugfs work
 
