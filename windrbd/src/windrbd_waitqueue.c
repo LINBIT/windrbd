@@ -25,9 +25,15 @@ static int ll_wait(void *wait_object, LONG_PTR timeout, int interruptible, const
 	LARGE_INTEGER wait_time;
 	LARGE_INTEGER *wait_time_p;
 	NTSTATUS status;
-	int num_wait_objects = 0;
+	int num_wait_objects;
 	PVOID wait_objects[2] = {0};
 	struct task_struct *thread = current;
+	LONG_PTR original_timeout;
+
+	original_timeout = timeout;
+repeat:
+	num_wait_objects = 0;
+	timeout = original_timeout > 10000 ? 10000 : original_timeout;
 
 	if(timeout != MAX_SCHEDULE_TIMEOUT) {
 		wait_time.QuadPart = timeout * (-1 * 1000 * 1000 * 10 / HZ);
@@ -76,6 +82,11 @@ static int ll_wait(void *wait_object, LONG_PTR timeout, int interruptible, const
 	case STATUS_WAIT_1:
 		return -ERESTARTSYS;
 	case STATUS_TIMEOUT:
+		if (timeout < original_timeout) {
+			printk("Stuck for %d milliseconds in %s:%d (%s())\n", timeout, file, line, func);
+			original_timeout -= 10000;
+			goto repeat;
+		}
 		return -ETIMEDOUT;
 	}
 	return 0;	/* TODO: -EINVAL or some other error */
