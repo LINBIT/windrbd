@@ -414,24 +414,25 @@ int atomic_sub_and_test(int i, atomic_t *v)
 	return (retval == 0);
 }
 
-u64 atomic_cmpxchg(atomic_t *v, u64 old, u64 new)
+int atomic_cmpxchg(atomic_t *v, int old, int new)
 {
-	return InterlockedCompareExchange64((volatile s64*)&v->counter, new, old);
+	return InterlockedCompareExchange((volatile long*)&v->counter, new, old);
 }
 
-u64 cmpxchg(u64 *v, u64 old, u64 new)
+	/* TODO: this is atomic? */
+int cmpxchg(ULONG_PTR *v, int old, int new)
 {
-	return InterlockedCompareExchange64((volatile s64*)v, new, old);
+	return InterlockedCompareExchange((volatile long*)v, new, old);
 }
 
-u64 atomic_xchg(atomic_t *v, u64 n)
+int atomic_xchg(atomic_t *v, int n)
 {
-	return InterlockedExchange64((volatile s64*)&v->counter, n);
+	return InterlockedExchange((volatile long*)&v->counter, n);
 }
 
-u64 atomic_read(const atomic_t *v)
+int atomic_read(const atomic_t *v)
 {
-	return v->counter;
+	return InterlockedAnd((volatile long*)&v->counter, 0xffffffff);
 }
 
 #if 0
