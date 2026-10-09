@@ -19,7 +19,7 @@ extern int atomic_sub_return(int i, atomic_t *v);
 extern int atomic_dec_and_test(atomic_t *v);
 extern int atomic_sub_and_test(int i, atomic_t *v);
 extern int atomic_cmpxchg(atomic_t *v, int old, int new);
-extern int cmpxchg(ULONG_PTR *v, int old, int new);
+extern u64 cmpxchg(ULONG_PTR *v, u64 old, u64 new);
 extern int atomic_read(const atomic_t *v);
 extern int atomic_xchg(atomic_t *v, int n);
 

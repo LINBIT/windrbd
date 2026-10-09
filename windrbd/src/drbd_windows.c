@@ -419,10 +419,9 @@ int atomic_cmpxchg(atomic_t *v, int old, int new)
 	return InterlockedCompareExchange((volatile long*)&v->counter, new, old);
 }
 
-	/* TODO: this is atomic? */
-int cmpxchg(ULONG_PTR *v, int old, int new)
+u64 cmpxchg(u64 *v, u64 old, u64 new)
 {
-	return InterlockedCompareExchange((volatile long*)v, new, old);
+	return InterlockedCompareExchange64((volatile s64*)v, new, old);
 }
 
 int atomic_xchg(atomic_t *v, int n)
