@@ -65,12 +65,6 @@ typedef signed long long ssize_t;
 #include <linux/compiler.h>
 #include <linux/gfp_types.h>
 
-typedef struct {
-	int counter;
-} atomic_t;
-
-#define ATOMIC_INIT(i) { .counter = (i) }
-
 typedef int pid_t;
 
 typedef signed char		    __s8;
@@ -117,6 +111,12 @@ typedef		__u64		u_int64_t;
 typedef		__s64		int64_t;
 
 typedef u32 dev_t;
+
+typedef struct {
+	u64 counter;
+} atomic_t;
+
+#define ATOMIC_INIT(i) { .counter = (i) }
 
 struct callback_head {
 	struct callback_head *next;
