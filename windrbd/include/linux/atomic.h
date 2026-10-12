@@ -11,6 +11,29 @@
 	(void*) InterlockedExchange((LONG_PTR*) target, (LONG_PTR) value)
 #endif
 
+extern void __cmpxchg_wrong_size(void)
+	__compiletime_error("Bad argument size for cmpxchg");
+
+/* Note that long is always 32-bit on Windows */
+
+#define cmpxchg(ptr, old, new)						\
+({									\
+	__typeof__(*(ptr)) __ret = 0;					\
+	__typeof__(*(ptr)) __old = (old);				\
+	__typeof__(*(ptr)) __new = (new);				\
+	switch (sizeof(*(ptr))) {					\
+	case 8:								\
+		__ret = InterlockedCompareExchange64((s64*)(ptr), __new, __old); \
+		break;							\
+	case 4:								\
+		__ret = InterlockedCompareExchange((long*)(ptr), __new, __old); \
+		break;							\
+	default:							\
+		__cmpxchg_wrong_size();					\
+	}								\
+	__ret;								\
+})
+
 extern void atomic_set(atomic_t *v, int i);
 extern void atomic_add(int i, atomic_t *v);
 extern int atomic_add_return(int i, atomic_t *v);
@@ -19,7 +42,6 @@ extern int atomic_sub_return(int i, atomic_t *v);
 extern int atomic_dec_and_test(atomic_t *v);
 extern int atomic_sub_and_test(int i, atomic_t *v);
 extern int atomic_cmpxchg(atomic_t *v, int old, int new);
-extern u64 cmpxchg(ULONG_PTR *v, u64 old, u64 new);
 extern int atomic_read(const atomic_t *v);
 extern int atomic_xchg(atomic_t *v, int n);
 
