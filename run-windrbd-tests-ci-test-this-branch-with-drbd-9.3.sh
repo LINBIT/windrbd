@@ -19,7 +19,10 @@ export PULL_WINDOWS_ONLY=true
 # This is required for the connect-5 test: else we get failures
 # export LINBIT_CI_MAX_CPUS=5
 # export LINBIT_CI_MAX_CPUS=6
-export LINBIT_CI_MAX_CPUS=20
+# strange behaviour:
+# export LINBIT_CI_MAX_CPUS=20
+# lets see if this works:
+export LINBIT_CI_MAX_CPUS=10
 
 # fails: (which is intended)
 # export VIRTER_TIME_SSH_PING_COUNT=1
