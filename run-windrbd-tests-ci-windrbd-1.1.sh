@@ -13,9 +13,8 @@ export DRBD_TEST_DOCKER_IMAGE=$LINBIT_DOCKER_REGISTRY/drbd9-tests
 # which we also check and use for provisioning.
 export DRBD_VERSION=9.*
 export DRBD_UTILS_VERSION=9.0.0.latest-*
-export LINBIT_CI_MAX_CPUS=3
-# This is too much for my Linux VM:
-# export LINBIT_CI_MAX_CPUS=5
+# export LINBIT_CI_MAX_CPUS=3
+export LINBIT_CI_MAX_CPUS=5
 
 # else we get ERROR sometimes ...
 export VIRTER_TIME_SSH_PING_COUNT=300
