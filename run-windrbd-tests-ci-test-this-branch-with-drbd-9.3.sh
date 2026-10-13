@@ -39,6 +39,7 @@ export VIRTER_TIME_SHUTDOWN_TIMEOUT=300s
 # time ./virter/run-test.sh --variant=windows --torun=concurrent-disconnect --repeats=5
 # time ./virter/run-test.sh --variant=windows --torun=resync-to-older,resync-multiple-interrupt,diskless  --repeats=3
 # time ./virter/run-test.sh --variant=windows --torun=quorum-tiebreaker --repeats=10
+# time ./virter/run-test.sh --variant=windows --torun=quorum-check-quorumless,quorum-degraded-join,outdate-not-all,quorum,quorum-multi-volume,quorum-tiebreaker,resync-reconciliation,resync-from-weak,outdate-early --repeats=3
 time ./virter/run-test.sh --variant=windows --torun=quorum-check-quorumless,quorum-degraded-join,outdate-not-all,quorum,quorum-multi-volume,quorum-tiebreaker,resync-reconciliation,resync-from-weak,outdate-early --repeats=3
 # time ./virter/run-test.sh --variant=windows --repeats=10
 # time ./virter/run-test.sh --variant=windows --torun=diskless --repeats=3
