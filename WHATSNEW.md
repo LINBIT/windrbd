@@ -1,3 +1,8 @@
+What's new in version 1.2.14
+----------------------------
+
+Fixed I/O error for newer NVMe drives
+
 What's new in version 1.2.13
 ----------------------------
 
