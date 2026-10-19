@@ -2266,7 +2266,24 @@ static void fake_partition_table(struct block_device *bdev)
 
 static int read_boot_sector_from_drbd(struct block_device *bdev, char *bootsect)
 {
-	return windrbd_make_drbd_requests(NULL, bdev, bootsect, 512, 0, READ);
+	char *buf;
+	int ret;
+
+	/* PAGE_SIZE: is PAGE_SIZE aligned, not sure about alignment
+	 * of 512 bytes kmalloc, hence PAGE_SIZE here. We're throwing
+ 	 * it away soon anyway.
+ 	 */
+
+	buf = kmalloc(PAGE_SIZE, GFP_KERNEL);
+	if (buf == NULL)
+		return -ENOMEM;
+
+	ret = windrbd_make_drbd_requests(NULL, bdev, buf, 512, 0, READ);
+	if (ret == 0)
+		memcpy(bootsect, buf, 512);
+
+	kfree(buf);
+	return ret;
 }
 
 extern int is_filesystem(char *buf);
