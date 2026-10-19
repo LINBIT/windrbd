@@ -282,3 +282,4 @@ Version history
  * 1.2.11 (Jun 27, 2026): 3 fixes (hang on primary, hang on secondary, BSOD on disconnect)
  * 1.2.12 (Jul 08, 2026): Hyper-V SCSI pass-through also on Server 2022 and 2025, fix connection flakiness, handle handle leaks
  * 1.2.13 (Aug 31, 2026): GFP_ZERO flag, send timeout on connect, DRBD 9.2.19 / 9.3.3
+ * 1.2.14 (Oct 19, 2026): Fixed I/O error for newer NVMe drives
