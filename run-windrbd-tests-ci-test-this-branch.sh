@@ -39,7 +39,7 @@ export VIRTER_TIME_SHUTDOWN_TIMEOUT=300s
 # time ./virter/run-test.sh --variant=windows
 
 # time ./virter/run-test.sh --variant=windows --repeats=3
-time ./virter/run-test.sh --variant=windows --repeats=3 --base-image=w2016-no-defender
+time ./virter/run-test.sh --variant=windows --repeats=3 --base-image=windows-2016-no-defender
 # err=$?
 # time ./virter/run-test.sh --variant=cross_platform --repeats=3
 # err2=$?
