@@ -650,6 +650,8 @@ static void SocketsDeinit(void)
 	InterlockedExchange(&wsk_state, WSK_DEINITIALIZED);
 }
 
+#define DISCONNECT_TIMEOUT_MS 5000
+
 static int disconnect_socket(struct socket *socket)
 {
 	struct _KEVENT event;
@@ -672,7 +674,24 @@ static int disconnect_socket(struct socket *socket)
 	status = ((PWSK_PROVIDER_CONNECTION_DISPATCH) socket->wsk_socket->Dispatch)->WskDisconnect(socket->wsk_socket, NULL, 0, irp);
 
 	if (status == STATUS_PENDING) {
-		KeWaitForSingleObject(&event, Executive, KernelMode, FALSE, NULL);
+		LARGE_INTEGER timeout;
+
+			/* A graceful disconnect completes only once the peer
+			 * has acknowledged our FIN. If the network silently
+			 * drops all packets, that takes until TCP gives up,
+			 * and connection teardown blocks (with wsk_mutex
+			 * held). Give up after a while and cancel the IRP.
+			 * The event lives on our stack, so wait for the IRP
+			 * to complete before returning.
+			 */
+		timeout.QuadPart = -10LL * 1000 * DISCONNECT_TIMEOUT_MS;
+		status = KeWaitForSingleObject(&event, Executive, KernelMode, FALSE, &timeout);
+		if (status == STATUS_TIMEOUT) {
+			printk("Graceful disconnect did not complete within %d ms, cancelling it\n", DISCONNECT_TIMEOUT_MS);
+			IoCancelIrp(irp);
+			KeWaitForSingleObject(&event, Executive, KernelMode, FALSE, NULL);
+			printk("Cancelled disconnect completed with status %x\n", irp->IoStatus.Status);
+		}
 		status = irp->IoStatus.Status;
 	}
 	IoFreeIrp(irp);
