@@ -1090,9 +1090,7 @@ static int wsk_listen(struct socket *socket, int backlog)
 		if (socket->accept_wsk_sockets == NULL)
 			return -ENOMEM;
 
-		/* TODO: */
-//		socket->num_accept_sockets = backlog;
-		socket->num_accept_sockets = 2;
+		socket->num_accept_sockets = backlog;
 		socket->accept_sockets_head = 0;
 		socket->accept_sockets_tail = 0;
 	}
@@ -1989,9 +1987,10 @@ static NTSTATUS WSKAPI wsk_incoming_connection (
 	err = put_accept_socket(socket, AcceptSocket);
 
 	if (err < 0) {
-		close_wsk_socket(AcceptSocket);
+		/* Do not close the socket here. Windows will do this on
+ 		 * error return. This fixes a rare BSOD.
+ 		 */
 		socket->dropped_accept_sockets++;
-printk("ZAKZAK AcceptSocket is %p, accept socket buffer full, rejecting connection.\nTotal sockets dropped is %d\n", AcceptSocket, socket->dropped_accept_sockets);
 
 		return STATUS_INSUFFICIENT_RESOURCES;
 	}
