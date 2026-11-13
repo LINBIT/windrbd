@@ -650,7 +650,7 @@ static void SocketsDeinit(void)
 	InterlockedExchange(&wsk_state, WSK_DEINITIALIZED);
 }
 
-#define DISCONNECT_TIMEOUT_MS 5000
+#define DISCONNECT_TIMEOUT_MS 1000
 
 static int disconnect_socket(struct socket *socket)
 {
