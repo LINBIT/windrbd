@@ -26,6 +26,7 @@ struct tcp_sock {
 void tcp_sock_set_nodelay(struct sock *sk);
 void tcp_sock_set_cork(struct sock *sk, bool on);
 void tcp_sock_set_quickack(struct sock *sk, int val);
+void sk_set_nospace(struct sock *sk);
 
 /* TODO: implement these: */
 static inline int tcp_sock_set_keepidle(struct sock *sk, int val)

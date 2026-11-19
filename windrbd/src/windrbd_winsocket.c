@@ -2117,6 +2117,11 @@ void tcp_sock_set_nodelay(struct sock *sk)
 	(void) kernel_setsockopt(sk->sk_socket, SOL_TCP, TCP_NODELAY, &val, sizeof(val));
 }
 
+	/* Those are not implemented: */
+void sk_set_nospace(struct sock *sk)
+{
+}
+
 void tcp_sock_set_cork(struct sock *sk, bool on)
 {
 }
