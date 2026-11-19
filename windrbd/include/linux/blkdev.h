@@ -587,7 +587,7 @@ struct block_device {
 		 * re read the boot sector from DRBD since it suspends
 		 * I/O during size change. So cache it here. */
 	bool have_read_bootsector;
-	char boot_sector[512];
+	char *boot_sector_aligned;
 
 	spinlock_t virtual_partition_table_lock;
 

@@ -2217,6 +2217,13 @@ struct block_device *bdev_alloc(struct gendisk *disk, u8 partno)
 	}
 	inode->i_size = 0;
 
+	/* TODO: this is NOT aligned when KMALLOC_DEBUG is defined. */
+	block_device->boot_sector_aligned = kmalloc(PAGE_SIZE, GFP_KERNEL);
+	if (block_device->boot_sector_aligned == NULL) {
+		kfree(inode);
+		kfree(block_device);
+		return NULL;
+	}
 	kref_init(&block_device->kref);
 	block_device->bd_inode = inode;
 
@@ -3051,6 +3058,10 @@ static void windrbd_destroy_block_device(struct kref *kref)
 	if (bdev->disk_epilog != NULL) {
 		kfree(bdev->disk_epilog);
 		bdev->disk_epilog = NULL;
+	}
+	if (bdev->boot_sector_aligned != NULL) {
+		kfree(bdev->boot_sector_aligned);
+		bdev->boot_sector_aligned = NULL;
 	}
 	FINALIZE_WORK(&bdev->io_work);
 
