@@ -72,9 +72,9 @@ export DRBD_TEST_SERIES="stability"
 # TODO: 
 export DRBD9_TESTS_VERSION="1.2.3"
 export DRBD9_TESTS_REF="1.2.3"
-export WINDRBD_REF=$( git describe --tags )
+export WINDRBD_REF=$CI_COMMIT_REF_NAME
 
-echo "About to insert results.json in elastic search ..."
+echo "About to insert results.json in elastic search ... ($WINDRBD_VERSION, $WINDRBD_REF)"
 
 ./virter/elasticsearch/elasticsearch-insert.sh https://es01.at.linbit.com tests-out/results.json
 
