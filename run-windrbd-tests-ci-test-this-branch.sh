@@ -72,7 +72,8 @@ export DRBD_TEST_SERIES="stability"
 # TODO: 
 export DRBD9_TESTS_VERSION="1.2.3"
 export DRBD9_TESTS_REF="1.2.3"
-export WINDRBD_REF=$CI_COMMIT_REF_NAME
+if [ ! "$WINDRBD_REF" ] ; then WINDRBD_REF=$(git -C .. describe --tags) ; fi
+export WINDRBD_REF
 
 echo "About to insert results.json in elastic search ... ($WINDRBD_VERSION, $WINDRBD_REF)"
 
