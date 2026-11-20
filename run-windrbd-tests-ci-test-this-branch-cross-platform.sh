@@ -47,3 +47,16 @@ time ./virter/run-test.sh --variant=cross_platform
 # time ./virter/run-test.sh --base-image=windows-server-2019-created-2023 --startvm=250 --torun=add-connect-delete,add-path-multiple-times,connect,diskless,double-promote-diskless,invalid-names,outdate,quorum,quorum-failover-reconnect,rename,resync-after,resync-after-failover-to-dless,resync-initial,split-brain,stress-connect-and-2pc,suspend-io --repeats=3
 # all tests 3 times.
 # time ./virter/run-test.sh --base-image=windows-server-2019-created-2023 --startvm=250 --repeats=3
+
+export PROJECT=windrbd
+export DRBD_TEST_SERIES="stability"
+export DRBD9_TESTS_VERSION=$(git rev-parse HEAD)
+export DRBD9_TESTS_REF=$(git rev-parse --abbrev-ref HEAD)
+if [ ! "$WINDRBD_REF" ] ; then WINDRBD_REF=$(git -C .. describe --tags) ; fi
+export WINDRBD_REF
+
+echo "About to insert results.json in elastic search ... ($WINDRBD_VERSION, $WINDRBD_REF)"
+
+./virter/elasticsearch/elasticsearch-insert.sh https://es01.at.linbit.com tests-out/results.json
+
+echo "Done"
