@@ -3,6 +3,9 @@ export VMSHED_TEST_TIMEOUT=30m
 export DRBD_TESTS_SUB_DIR=tests
 
 # may be windrbd-1.1-from-gitlab or windrbd-1.2-from-gitlab
+# TODO: this should contain the git hash (git describe --tags)
+# for elastic search (we will use WINDRBD_VERSION to match builds
+# to result sets).
 if [ ! "$WINDRBD_VERSION" ] ; then WINDRBD_VERSION=windrbd-1.2-from-gitlab ; fi
 export WINDRBD_VERSION
 echo "WinDRBD version is $WINDRBD_VERSION ..."
@@ -37,8 +40,9 @@ export VIRTER_TIME_SSH_PING_COUNT=600
 export VIRTER_TIME_SHUTDOWN_TIMEOUT=300s
 
 # time ./virter/run-test.sh --variant=windows
+time ./virter/run-test.sh --variant=windows --torun=ahead-behind
 
-time ./virter/run-test.sh --variant=windows --repeats=3
+# time ./virter/run-test.sh --variant=windows --repeats=3
 # time ./virter/run-test.sh --variant=windows --repeats=3 --base-image=windows-2016-no-defender
 # err=$?
 # time ./virter/run-test.sh --variant=cross_platform --repeats=3
@@ -62,3 +66,16 @@ time ./virter/run-test.sh --variant=windows --repeats=3
 # time ./virter/run-test.sh --base-image=windows-server-2019-created-2023 --startvm=250 --torun=add-connect-delete,add-path-multiple-times,connect,diskless,double-promote-diskless,invalid-names,outdate,quorum,quorum-failover-reconnect,rename,resync-after,resync-after-failover-to-dless,resync-initial,split-brain,stress-connect-and-2pc,suspend-io --repeats=3
 # all tests 3 times.
 # time ./virter/run-test.sh --base-image=windows-server-2019-created-2023 --startvm=250 --repeats=3
+#
+export PROJECT=windrbd
+export DRBD_TEST_SERIES="stability"
+# TODO: 
+export DRBD9_TESTS_VERSION="1.2.3"
+export DRBD9_TESTS_REF="1.2.3"
+export WINDRBD_REF=$( git describe --tags )
+
+echo "About to insert results.json in elastic search ..."
+
+./virter/elasticsearch/elasticsearch-insert.sh https://es01.at.linbit.com tests-out/results.json
+
+echo "Done"
