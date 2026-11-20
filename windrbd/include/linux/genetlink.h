@@ -3,6 +3,7 @@
 #define __LINUX_GENERIC_NETLINK_H
 
 #include <uapi/linux/genetlink.h>
+#include <net/genetlink.h>
 
 
 /* All generic netlink requests are serialized by a global lock.  */

@@ -6,6 +6,7 @@
 #include <linux/container_of.h>
 #include <linux/export.h>
 #include <linux/err.h>
+#include <linux/array_size.h>
 
 /* defined in stdlib.h which is included by some reactos header.
  * which is TODO: probably not a good idea.

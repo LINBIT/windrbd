@@ -1,6 +1,14 @@
 ﻿#include "drbd_int.h"
 #include <windrbd_internal.h>
 #include <linux/kthread.h>
+#include <linux/netlink.h>
+#include <linux/genetlink.h>
+#include <net/netlink.h>
+#include <net/genetlink.h>
+
+#ifdef DRBD_9_3
+#include <linux/drbd_genl.h>	/* For DRBD_ADM_PRIMARY */
+#endif
 
 const struct genl_family *the_windrbd_netlink_family;
 

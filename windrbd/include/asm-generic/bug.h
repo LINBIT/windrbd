@@ -13,7 +13,7 @@
 #define BUG_ON(condition) do { if (unlikely(condition)) BUG(); } while (0)
 
 #define WARN(condition, format...) \
-	({ int __res = (condition); \
+	({ int __res = !!(condition); \
 	   if (__res) printk("Warning: failure at %s:%d/%s()!\n", __FILE__, __LINE__, __func__); \
 	   __res; \
 	})
