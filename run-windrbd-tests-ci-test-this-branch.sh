@@ -67,6 +67,8 @@ time ./virter/run-test.sh --variant=windows --repeats=3
 # all tests 3 times.
 # time ./virter/run-test.sh --base-image=windows-server-2019-created-2023 --startvm=250 --repeats=3
 #
+ret=$?
+
 export PROJECT=windrbd
 export DRBD_TEST_SERIES="stability"
 export DRBD9_TESTS_VERSION=$(git rev-parse HEAD)
@@ -78,4 +80,6 @@ echo "About to insert results.json in elastic search ... ($WINDRBD_VERSION, $WIN
 
 ./virter/elasticsearch/elasticsearch-insert.sh https://es01.at.linbit.com tests-out/results.json
 
-echo "Done"
+echo "Done, returning status $ret"
+
+exit $ret
