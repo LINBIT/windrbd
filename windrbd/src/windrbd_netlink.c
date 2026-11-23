@@ -14,6 +14,12 @@ const struct genl_family *the_windrbd_netlink_family;
 
 int genl_register_family(struct genl_family *family)
 {
+	printk("About to register netlink family %s ...\n", family->name);
+
+	if (the_windrbd_netlink_family != NULL) {
+		printk("re-registering a family not supported.\n");
+		return -EINVAL;
+	}
 	the_windrbd_netlink_family = family;
 
 	return 0;
@@ -480,6 +486,7 @@ static struct genl_info *genl_info_new(struct nlmsghdr * nlh)
 	info->genlhdr = nlmsg_data(nlh);
 	info->snd_seq = nlh->nlmsg_seq;
 	info->snd_portid = nlh->nlmsg_pid;
+	info->family = the_windrbd_netlink_family;
 
 	return info;
 }
@@ -657,20 +664,22 @@ static int _genl_ops(struct genl_ops * pops, struct genl_info * pinfo)
 		if (dummy_skb == NULL)
 			return -ENOMEM;
 
-		if (the_windrbd_netlink_family->pre_doit) {
 #ifdef DRBD_9_3
-			ret = the_windrbd_netlink_family->pre_doit(pops, dummy_skb, pinfo);
+		if (pops->pre_doit) {
+			ret = pops->pre_doit(pops, dummy_skb, pinfo);
 #else
+		if (the_windrbd_netlink_family->pre_doit) {
 			ret = the_windrbd_netlink_family->pre_doit(&dummy_split_ops, dummy_skb, pinfo);
 #endif
 			if (ret)
 				goto out;
 		}
 		ret = pops->doit(dummy_skb, pinfo);
-		if (the_windrbd_netlink_family->post_doit)
 #ifdef DRBD_9_3
-			the_windrbd_netlink_family->post_doit(pops, dummy_skb, pinfo);
+		if (pops->post_doit)
+			pops->post_doit(pops, dummy_skb, pinfo);
 #else
+		if (the_windrbd_netlink_family->post_doit)
 			the_windrbd_netlink_family->post_doit(&dummy_split_ops, dummy_skb, pinfo);
 #endif
 
