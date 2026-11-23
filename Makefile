@@ -257,7 +257,7 @@ endif
 
 # Netlink magic has changed:
 ifeq ($(DRBD),drbd-9.3)
-DRBD_SOURCES += drbd-headers/linux/drbd_nl_gen.c
+DRBD_SOURCES += drbd-headers/linux/drbd2_nl_gen.c drbd-headers/linux/drbd_nl_defaults.c drbd_nl_drbd2.c
 endif
 
 TMP_DRBD_FILES = $(addprefix $(DRBD_TMPSRCDIR), $(DRBD_SOURCES))

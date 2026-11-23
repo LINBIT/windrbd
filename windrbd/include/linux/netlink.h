@@ -121,7 +121,7 @@ struct netlink_ext_ack {
 	if (snprintf(__extack->_msg_buf, NETLINK_MAX_FMTMSG_LEN,	       \
 		     "%s" fmt "%s", "", ##args, "") >=			       \
 	    NETLINK_MAX_FMTMSG_LEN)					       \
-		net_warn_ratelimited("%s" fmt "%s", "truncated extack: ",      \
+		printk("%s" fmt "%s", "truncated extack: ",      	       \
 				     ##args, "\n");			       \
 									       \
 	do_trace_netlink_extack(__extack->_msg_buf);			       \

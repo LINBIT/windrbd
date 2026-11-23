@@ -62,4 +62,7 @@
 #define ECANCELED       125     /* Operation Canceled */
 #define ENAMETOOLONG    36      /* File name too long */
 
+#define	ENOTBLK		15	/* Block device required */
+#define	EALREADY	114	/* Operation already in progress */
+
 #endif

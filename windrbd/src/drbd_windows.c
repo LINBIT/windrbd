@@ -27,6 +27,7 @@
 #include <ioevent.h>
 
 #include "drbd_int.h"
+#include <net/genetlink.h>
 #include <windrbd/windrbd_ioctl.h>
 
 #include <linux/kthread.h>

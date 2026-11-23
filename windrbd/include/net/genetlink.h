@@ -3,6 +3,7 @@
 #define __NET_GENERIC_NETLINK_H
 
 #include <linux/genetlink.h>
+#include <uapi/linux/genetlink.h>
 #include <net/netlink.h>
 #include <net/net_namespace.h>
 

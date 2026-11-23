@@ -155,6 +155,9 @@ struct bio {
 	bool disk_has_timed_out;
 
 	struct bio_vec bi_io_vec[1];
+
+		/* unused at the moment */
+	struct bio_set *bi_pool;
 };
 
 enum req_op {
