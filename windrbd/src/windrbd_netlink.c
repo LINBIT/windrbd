@@ -553,7 +553,11 @@ static void dump_skb(struct sk_buff *skb)
 }
 */
 
+#ifdef DRBD_9_3
+static int _genl_dump(const struct genl_split_ops * pops, struct sk_buff * skb, struct netlink_callback * cb, struct genl_info * info)
+#else
 static int _genl_dump(struct genl_ops * pops, struct sk_buff * skb, struct netlink_callback * cb, struct genl_info * info)
+#endif
 {
     struct nlmsghdr * nlh = NULL;
     int err = pops->dumpit(skb, cb);
@@ -616,7 +620,11 @@ int windrbd_is_locked(void)
  * genl_family_rcv_msg()
  */
 
+#ifdef DRBD_9_3
+static int _genl_ops(const struct genl_split_ops * pops, struct genl_info * pinfo)
+#else
 static int _genl_ops(struct genl_ops * pops, struct genl_info * pinfo)
+#endif
 {
 	if ((pops->flags & GENL_ADMIN_PERM) && (current->is_root == 0))
 		return -EPERM;
@@ -638,23 +646,34 @@ static int _genl_ops(struct genl_ops * pops, struct genl_info * pinfo)
 	if (pops->doit) {
 		int ret;
 		struct sk_buff *dummy_skb;
+#ifndef DRBD_9_3
 			/* DRBD does not use this struct: initialize it in
 			 * case this changes one day:
 			 */
 		struct genl_split_ops dummy_split_ops;
+#endif
 
 		dummy_skb = genlmsg_new(NLMSG_GOODSIZE, GFP_KERNEL);
 		if (dummy_skb == NULL)
 			return -ENOMEM;
 
 		if (the_windrbd_netlink_family->pre_doit) {
+#ifdef DRBD_9_3
+			ret = the_windrbd_netlink_family->pre_doit(pops, dummy_skb, pinfo);
+#else
 			ret = the_windrbd_netlink_family->pre_doit(&dummy_split_ops, dummy_skb, pinfo);
+#endif
 			if (ret)
 				goto out;
 		}
 		ret = pops->doit(dummy_skb, pinfo);
 		if (the_windrbd_netlink_family->post_doit)
+#ifdef DRBD_9_3
+			the_windrbd_netlink_family->post_doit(pops, dummy_skb, pinfo);
+#else
 			the_windrbd_netlink_family->post_doit(&dummy_split_ops, dummy_skb, pinfo);
+#endif
+
 
 out:
 		nlmsg_free(dummy_skb);
@@ -699,7 +718,11 @@ out:
 
 struct genl_thread_args {
 	struct genl_info *info;
+#ifdef DRBD_9_3
+	const struct genl_split_ops *op;
+#else
 	struct genl_ops *op;
+#endif
 	KEVENT completion_event;
 	int ret;
 };
@@ -738,7 +761,11 @@ int windrbd_process_netlink_packet(void *msg, size_t msg_size)
 		return -ENOMEM;
 
 	unsigned int cmd = info->genlhdr->cmd;
+#ifdef DRBD_9_3
+	const struct genl_split_ops *op = get_drbd_genl_ops(cmd);
+#else
 	const struct genl_ops *op = get_drbd_genl_ops(cmd);
+#endif
 
 	if (!op) {
 		ret = -EINVAL;
@@ -748,6 +775,7 @@ int windrbd_process_netlink_packet(void *msg, size_t msg_size)
 #ifdef DRBD_9_2
 	drbd_tla_parse(nlh, info->attrs);
 #else	/* netlink internals changed with DRBD 9.3 */
+printk("op->maxattr is %d\n", op->maxattr);
 	nla_parse(info->attrs, op->maxattr,
 		nlmsg_attrdata(nlh, GENL_HDRLEN + the_windrbd_netlink_family->hdrsize),
 		nlmsg_attrlen(nlh, GENL_HDRLEN + the_windrbd_netlink_family->hdrsize),
@@ -799,6 +827,10 @@ out_free_info:
 
 bool drbd_op_is_known(int cmd)
 {
+#ifdef DRBD_9_3
+	const struct genl_split_ops *op = get_drbd_genl_ops(cmd);
+#else
 	const struct genl_ops *op = get_drbd_genl_ops(cmd);
+#endif
 	return op != NULL;
 }

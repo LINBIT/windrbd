@@ -360,8 +360,12 @@ bool netlink_net_capable(const struct sk_buff *skb, int cap);
 #endif
 
 /* Those two now patched into drbd_nl.c */
+#ifdef DRBD_9_3
+extern const struct genl_split_ops *get_drbd_genl_ops(u8 cmd);
+#else
 extern const struct genl_ops *get_drbd_genl_ops(u8 cmd);
 extern int drbd_tla_parse(struct nlmsghdr *nlh, struct nlattr **attr);
+#endif
 extern const char *windrbd_genl_cmd_to_str(u8 cmd);
 
 #endif	/* __LINUX_NETLINK_H */
