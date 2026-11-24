@@ -309,6 +309,7 @@ size_t windrbd_receive_netlink_packets(void *vbuf, size_t remaining_size, u32 po
 	size_t bytes_copied;
 	char *buf = vbuf;
 
+printk("1\n");
 	bytes_copied = 0;
 	mutex_lock(&genl_reply_mutex);
 
@@ -316,8 +317,10 @@ size_t windrbd_receive_netlink_packets(void *vbuf, size_t remaining_size, u32 po
 	if (r == NULL)
 		goto out_mutex;
 
+printk("2\n");
 	touch(r);
 	for (;;) {
+printk("3\n");
 		int nbs = next_buffer_size(r);
 		if (nbs == -1)
 			break;
@@ -329,11 +332,13 @@ size_t windrbd_receive_netlink_packets(void *vbuf, size_t remaining_size, u32 po
 			/* b maybe NULL here? There is a BSOD sometimes ... */
 		kfree(b->buf);
 		kfree(b);
+printk("4\n");
 
 		remaining_size -= nbs;
 		bytes_copied += nbs;
 		buf += nbs;
 
+printk("5\n");
 		if (delete_reply_if_empty(r))
 			break;
 
@@ -344,6 +349,7 @@ size_t windrbd_receive_netlink_packets(void *vbuf, size_t remaining_size, u32 po
 		break;
 	}
 out_mutex:
+printk("6\n");
 	mutex_unlock(&genl_reply_mutex);
 	return bytes_copied;
 }
@@ -354,27 +360,34 @@ static int do_genlmsg_unicast(struct sk_buff *skb, u32 portid)
 	struct genl_reply_buffer *buffer;
 	int ret = -ENOMEM;
 
+printk("1\n");
 	mutex_lock(&genl_reply_mutex);
+printk("2\n");
 	reply = find_or_create_reply(portid);
 	touch(reply);
 	if (reply == NULL)
 		goto out_mutex;
 
+printk("3\n");
 	buffer = new_buffer(reply);
 	if (buffer == NULL)
 		goto out_mutex;
 
+printk("4\n");
 	buffer->buf = kzalloc(skb->len, GFP_KERNEL);
 	if (buffer->buf == NULL)
 		goto out_mutex;
 		/* TODO: clean up. */
 
+printk("5\n");
 	buffer->len = skb->len;
 	RtlCopyMemory(buffer->buf, skb->data, skb->len);
 
 	ret = 0;
 
+printk("6\n");
 out_mutex:
+printk("7\n");
 	mutex_unlock(&genl_reply_mutex);
 	return ret;
 }
@@ -383,8 +396,10 @@ int genlmsg_unicast(struct net *net, struct sk_buff *skb, u32 portid)
 {
 	int ret;
 
+printk("1\n");
 	ret = do_genlmsg_unicast(skb, portid);
 	nlmsg_free(skb);
+printk("2\n");
 	return ret;
 }
 
@@ -647,10 +662,43 @@ static int _genl_ops(struct genl_ops * pops, struct genl_info * pinfo)
 			return -EPERM;
 	}
 
-	/* TODO: and if dump? According to net/netlink/genetlink.c:500
-	 * (function genl_family_rcv_msg) this has to be checked first.
-	 */
-	if (pops->doit) {
+#ifdef DRBD_9_3
+	if (pops->flags == GENL_CMD_CAP_DUMP)
+#else
+	if (pinfo->nlhdr->nlmsg_flags & NLM_F_DUMP)
+#endif
+	{
+printk("dump!\n");
+		int ret;
+		struct sk_buff *skb;
+		struct netlink_callback ncb;
+		int i;
+
+		ncb.nlh = pinfo->nlhdr;
+		for (i=0; i<ARRAY_SIZE(ncb.args); i++)
+			ncb.args[i] = 0;
+
+		do {
+			skb = genlmsg_new(NLMSG_GOODSIZE, GFP_KERNEL);
+			if (skb == NULL)
+				return -ENOMEM;
+
+			ncb.skb = skb;
+
+				/* This calls drbd_adm_send_reply internally,
+				 * which in turn calls genlmsg_free, which
+				 * will free the skb (Under Linux it changes
+				 * ownership to the network stack, which
+				 * eventually also frees it). So we need
+				 * a new skb after that.
+				 */
+
+			ret = _genl_dump(pops, skb, &ncb, pinfo);
+		} while (ret > 0);
+
+		if (pops->done)
+			pops->done(&ncb);
+        } else if (pops->doit) {
 		int ret;
 		struct sk_buff *dummy_skb;
 #ifndef DRBD_9_3
@@ -689,38 +737,6 @@ out:
 		return ret;
 	}
 
-	if (pinfo->nlhdr->nlmsg_flags & NLM_F_DUMP)
-	{
-		int ret;
-		struct sk_buff *skb;
-		struct netlink_callback ncb;
-		int i;
-
-		ncb.nlh = pinfo->nlhdr;
-		for (i=0; i<ARRAY_SIZE(ncb.args); i++)
-			ncb.args[i] = 0;
-
-		do {
-			skb = genlmsg_new(NLMSG_GOODSIZE, GFP_KERNEL);
-			if (skb == NULL)
-				return -ENOMEM;
-
-			ncb.skb = skb;
-
-				/* This calls drbd_adm_send_reply internally,
-				 * which in turn calls genlmsg_free, which
-				 * will free the skb (Under Linux it changes
-				 * ownership to the network stack, which
-				 * eventually also frees it). So we need
-				 * a new skb after that.
-				 */
-
-			ret = _genl_dump(pops, skb, &ncb, pinfo);
-		} while (ret > 0);
-
-		if (pops->done)
-			pops->done(&ncb);
-        }
 	return 0;
 }
 
