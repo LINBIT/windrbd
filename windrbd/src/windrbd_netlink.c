@@ -20,6 +20,7 @@ int genl_register_family(struct genl_family *family)
 		printk("re-registering a family not supported.\n");
 		return -EINVAL;
 	}
+	family->id = WINDRBD_NETLINK_FAMILY_ID;
 	the_windrbd_netlink_family = family;
 
 	return 0;
@@ -309,7 +310,6 @@ size_t windrbd_receive_netlink_packets(void *vbuf, size_t remaining_size, u32 po
 	size_t bytes_copied;
 	char *buf = vbuf;
 
-printk("1\n");
 	bytes_copied = 0;
 	mutex_lock(&genl_reply_mutex);
 
@@ -317,10 +317,8 @@ printk("1\n");
 	if (r == NULL)
 		goto out_mutex;
 
-printk("2\n");
 	touch(r);
 	for (;;) {
-printk("3\n");
 		int nbs = next_buffer_size(r);
 		if (nbs == -1)
 			break;
@@ -332,13 +330,11 @@ printk("3\n");
 			/* b maybe NULL here? There is a BSOD sometimes ... */
 		kfree(b->buf);
 		kfree(b);
-printk("4\n");
 
 		remaining_size -= nbs;
 		bytes_copied += nbs;
 		buf += nbs;
 
-printk("5\n");
 		if (delete_reply_if_empty(r))
 			break;
 
@@ -349,7 +345,6 @@ printk("5\n");
 		break;
 	}
 out_mutex:
-printk("6\n");
 	mutex_unlock(&genl_reply_mutex);
 	return bytes_copied;
 }
@@ -360,34 +355,27 @@ static int do_genlmsg_unicast(struct sk_buff *skb, u32 portid)
 	struct genl_reply_buffer *buffer;
 	int ret = -ENOMEM;
 
-printk("1\n");
 	mutex_lock(&genl_reply_mutex);
-printk("2\n");
 	reply = find_or_create_reply(portid);
 	touch(reply);
 	if (reply == NULL)
 		goto out_mutex;
 
-printk("3\n");
 	buffer = new_buffer(reply);
 	if (buffer == NULL)
 		goto out_mutex;
 
-printk("4\n");
 	buffer->buf = kzalloc(skb->len, GFP_KERNEL);
 	if (buffer->buf == NULL)
 		goto out_mutex;
 		/* TODO: clean up. */
 
-printk("5\n");
 	buffer->len = skb->len;
 	RtlCopyMemory(buffer->buf, skb->data, skb->len);
 
 	ret = 0;
 
-printk("6\n");
 out_mutex:
-printk("7\n");
 	mutex_unlock(&genl_reply_mutex);
 	return ret;
 }
@@ -396,10 +384,8 @@ int genlmsg_unicast(struct net *net, struct sk_buff *skb, u32 portid)
 {
 	int ret;
 
-printk("1\n");
 	ret = do_genlmsg_unicast(skb, portid);
 	nlmsg_free(skb);
-printk("2\n");
 	return ret;
 }
 
@@ -604,6 +590,7 @@ static int _genl_dump(struct genl_ops * pops, struct sk_buff * skb, struct netli
         hdr->reserved = 0;
     }
 
+#ifndef DRBD_9_3
 	if (err > 0) {
 		struct drbd_genlmsghdr *dh =
 			(struct drbd_genlmsghdr*) (((char*)&skb->data[0])+NLMSG_HDRLEN+GENL_HDRLEN);
@@ -612,6 +599,7 @@ static int _genl_dump(struct genl_ops * pops, struct sk_buff * skb, struct netli
 			err = -1;	/* or so ... */
 		}
 	}
+#endif
 
 	genlmsg_end(skb, genlmsg_data(nlmsg_data(nlmsg_hdr(skb))));
 	if (genlmsg_reply(skb, info))
@@ -668,7 +656,6 @@ static int _genl_ops(struct genl_ops * pops, struct genl_info * pinfo)
 	if (pinfo->nlhdr->nlmsg_flags & NLM_F_DUMP)
 #endif
 	{
-printk("dump!\n");
 		int ret;
 		struct sk_buff *skb;
 		struct netlink_callback ncb;
@@ -800,7 +787,6 @@ int windrbd_process_netlink_packet(void *msg, size_t msg_size)
 #ifdef DRBD_9_2
 	drbd_tla_parse(nlh, info->attrs);
 #else	/* netlink internals changed with DRBD 9.3 */
-printk("op->maxattr is %d\n", op->maxattr);
 	nla_parse(info->attrs, op->maxattr,
 		nlmsg_attrdata(nlh, GENL_HDRLEN + the_windrbd_netlink_family->hdrsize),
 		nlmsg_attrlen(nlh, GENL_HDRLEN + the_windrbd_netlink_family->hdrsize),
