@@ -214,6 +214,7 @@ static NTSTATUS __attribute__((stdcall)) windrbd_root_device_control(struct _DEV
 		case IOCTL_WINDRBD_ROOT_GET_DRBD_VERSION:
 		case IOCTL_WINDRBD_ROOT_GET_WINDRBD_VERSION:
 		case IOCTL_WINDRBD_ROOT_DRBD_OP_IS_KNOWN:
+		case IOCTL_WINDRBD_ROOT_GET_NETLINK_FAMILY_NAME:
 			break;
 
 		default:
@@ -545,6 +546,23 @@ static NTSTATUS __attribute__((stdcall)) windrbd_root_device_control(struct _DEV
 		*bus_device_is_working_p = (windrbd_rescan_bus() == 0);
 
 		irp->IoStatus.Information = sizeof(int);
+		break;
+	}
+	case IOCTL_WINDRBD_ROOT_GET_NETLINK_FAMILY_NAME:
+	{
+		char *nl_name = irp->AssociatedIrp.SystemBuffer;
+		if (s->Parameters.DeviceIoControl.OutputBufferLength != GENL_NAMSIZ) {
+			status = STATUS_INVALID_DEVICE_REQUEST;
+			break;
+		}
+		memset(nl_name, 0, GENL_NAMSIZ);
+#ifdef DRBD_9_3
+		strcpy(nl_name, "drbd2");
+#else
+		strcpy(nl_name, "drbd");
+#endif
+		irp->IoStatus.Information = GENL_NAMSIZ;
+
 		break;
 	}
 	default:
