@@ -154,10 +154,11 @@ struct bio {
 	unsigned long long submission_timestamp;
 	bool disk_has_timed_out;
 
-	struct bio_vec bi_io_vec[1];
-
 		/* unused at the moment */
 	struct bio_set *bi_pool;
+
+	/* This must be the LAST element (variable length array)! */
+	struct bio_vec bi_io_vec[1];
 };
 
 enum req_op {
