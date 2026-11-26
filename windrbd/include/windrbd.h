@@ -11,4 +11,9 @@ int windrbd_rescan_bus(void);
 
 void windrbd_set_disk_timeout(struct block_device *bdev, unsigned long long timeout);
 
+	/* Use this and %s for printing IPv4 addresses. %pI will print the
+         * pointer plus 'I'. IPv6 addresses currently not supported.
+         */
+char *my_inet_ntoa_r(struct in_addr *addr, char *buf);
+
 #endif

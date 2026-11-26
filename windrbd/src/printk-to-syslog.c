@@ -196,6 +196,14 @@ char *my_inet_ntoa(struct in_addr *addr)
         return s;
 }
 
+/* Thread safe version: buf must hold 'enough' bytes (30). Returns the buffer.
+ */
+char *my_inet_ntoa_r(struct in_addr *addr, char *buf)
+{
+        snprintf(buf, 30, "%ld.%ld.%ld.%ld", addr->s_addr & 0xff, addr->s_addr >> 8 & 0xff, addr->s_addr >> 16 & 0xff, addr->s_addr >> 24);
+        return buf;
+}
+
 static int wait_a_bit_and_then_printk(void *unused)
 {
 	msleep((initial_send_delay + 2) * 1000);
