@@ -154,8 +154,17 @@ struct bio {
 	unsigned long long submission_timestamp;
 	bool disk_has_timed_out;
 
-		/* unused at the moment */
+		/* Which bio set the bio was allocated from, NULL
+ 		 * if none.
+ 		 */
 	struct bio_set *bi_pool;
+
+		/* How many bytes there are before this struct bio.
+ 		 * This is relevant for DRBD 9.3.5+
+ 		 * It is mirrored here because the bio set may not
+ 		 * exist any more when the bio is freed.
+ 		 */
+	unsigned int front_pad;
 
 	/* This must be the LAST element (variable length array)! */
 	struct bio_vec bi_io_vec[1];

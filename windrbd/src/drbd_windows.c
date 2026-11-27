@@ -520,16 +520,20 @@ int sync_blockdev(struct block_device *bdev)
 	return 0;
 }
 
-static struct bio *bio_alloc_ll(gfp_t gfp_mask, int nr_iovecs)
+static struct bio *bio_alloc_ll(gfp_t gfp_mask, int nr_iovecs, unsigned int front_pad)
 {
 	struct bio *bio;
+	void *bio_mem;
 
-	bio = kzalloc(sizeof(struct bio) + nr_iovecs * sizeof(struct bio_vec), gfp_mask);
-	if (!bio)
+	bio_mem = kzalloc(front_pad + sizeof(struct bio) + nr_iovecs * sizeof(struct bio_vec), gfp_mask);
+	if (!bio_mem)
 	{
 		return 0;
 	}
+	bio = (struct bio*) (((char*) bio_mem)+front_pad);
+
 	bio->bi_max_vecs = nr_iovecs;
+	bio->front_pad = front_pad;
 	atomic_set(&bio->bi_cnt, 1);
 	bio->bi_vcnt = 0;
 	spin_lock_init(&bio->device_failed_lock);
@@ -548,7 +552,7 @@ static struct bio *bio_alloc_ll(gfp_t gfp_mask, int nr_iovecs)
 
 struct bio *bio_alloc_old(gfp_t gfp_mask, int nr_iovecs)
 {
-	return bio_alloc_ll(gfp_mask, nr_iovecs);
+	return bio_alloc_ll(gfp_mask, nr_iovecs, 0);
 }
 
 #ifndef DRBD_9_0
@@ -558,7 +562,7 @@ struct bio *bio_alloc(struct block_device *bdev,
 {
 	struct bio *new_bio;
 
-	new_bio = bio_alloc_ll(gfp_mask, nr_vecs);
+	new_bio = bio_alloc_ll(gfp_mask, nr_vecs, 0);
 	if (new_bio == NULL)
 		return NULL;
 
@@ -573,21 +577,25 @@ struct bio *bio_alloc_bioset(struct block_device *bdev, unsigned short nr_vecs,
 {
 	struct bio *new_bio;
 
-	new_bio = bio_alloc_ll(gfp_mask, nr_vecs);
+	new_bio = bio_alloc_ll(gfp_mask, nr_vecs, bs ? bs->front_pad : 0);
 	if (new_bio == NULL)
 		return NULL;
 
 	new_bio->bi_bdev = bdev;
 	new_bio->bi_opf = opf;
+	new_bio->bi_pool = bs;
+
 	return new_bio;
 }
+
+static struct bio *bio_clone_bioset(struct bio * bio_src, gfp_t flag, struct bio_set *bs);
 
 struct bio *bio_alloc_clone(struct block_device *bdev, struct bio *bio_src,
                 gfp_t gfp, struct bio_set *bs)
 {
 	struct bio *new_bio;
 
-	new_bio = bio_clone(bio_src, gfp);
+	new_bio = bio_clone_bioset(bio_src, gfp, bs);
 	if (new_bio == NULL)
 		return NULL;
 
@@ -599,7 +607,7 @@ struct bio *bio_alloc_clone(struct block_device *bdev, struct bio *bio_src,
 
 struct bio *bio_alloc(gfp_t gfp_mask, int nr_iovecs)
 {
-	return bio_alloc_ll(gfp_mask, nr_iovecs);
+	return bio_alloc_ll(gfp_mask, nr_iovecs, 0);
 }
 
 struct bio *bio_alloc_bioset(gfp_t gfp_mask, int nr_iovecs, struct bio_set *unused)
@@ -748,7 +756,7 @@ static int free_bios_thread_fn(void *unused)
 			if (bio->delayed_io_completion && bio->bi_upper_irp != NULL)
 				IoCompleteRequest(bio->bi_upper_irp, bio->bi_upper_irp->IoStatus.Status != STATUS_SUCCESS ? IO_NO_INCREMENT : IO_DISK_INCREMENT);
 
-			kfree(bio);
+			kfree(((char*)bio) - bio->front_pad);
 		}
 	}
 
@@ -787,9 +795,9 @@ void shutdown_free_bios(void)
 		/* Let thread reaper do the rest */
 }
 
-struct bio *bio_clone(struct bio * bio_src, gfp_t flag)
+static struct bio *bio_clone_bioset(struct bio * bio_src, gfp_t flag, struct bio_set *bs)
 {
-	struct bio *bio = bio_alloc_old(flag, bio_src->bi_max_vecs);
+	struct bio *bio = bio_alloc_ll(flag, bio_src->bi_max_vecs, bs ? bs->front_pad : 0);
 	int i;
 
 	if (bio == NULL)
@@ -805,6 +813,8 @@ struct bio *bio_clone(struct bio * bio_src, gfp_t flag)
 	bio->bi_iter.bi_idx = bio_src->bi_iter.bi_idx;
 	bio->bi_num_requests = bio_src->bi_num_requests;
 	bio->bi_this_request = bio_src->bi_this_request;
+	bio->front_pad = bs ? bs->front_pad : 0;
+	bio->bi_pool = bs;
 
 	for (i=0;i<bio->bi_vcnt;i++) {
 		get_page(bio->bi_io_vec[i].bv_page);
@@ -2367,6 +2377,7 @@ void blk_queue_update_readahead(struct request_queue *q)
 {
 }
 
+#if 0
 struct bio_set *bioset_create(unsigned int pool_size, unsigned int front_pad)
 {
 	// not support
@@ -2378,6 +2389,7 @@ void bioset_free(struct bio_set *bs)
     /* Will never be called, as bioset_create() above isn't implemented. */
     (void)bs;
 }
+#endif
 
 int ___ratelimit(struct ratelimit_state *rs, const char *func)
 {

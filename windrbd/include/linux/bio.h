@@ -104,17 +104,22 @@ static inline void bio_advance_iter_single(const struct bio *bio,
 
 #define bio_iter_last(bvec, iter) ((iter).bi_size == (bvec).bv_len)
 
-/* TODO: this is mainly unimplemented: */
+/* We are not supporting memory pools since on Windows we are
+ * not in a memory critical path (like swap out or so). We have
+ * to implement, however, front_pad because DRBD 9.3.5+ is using
+ * it (for the drbd_peer_bio_set).
+ */
 
 struct bio_set {
-	mempool_t *bio_pool;
+	unsigned int front_pad;
+	mempool_t *bio_pool;	/* unused at the moment. */
 };
 
-extern struct bio *bio_clone(struct bio *, gfp_t x);
-extern struct bio_set *bioset_create(unsigned int, unsigned int);
-extern void bioset_free(struct bio_set *);
+// extern struct bio *bio_clone(struct bio *, gfp_t x);
+// extern struct bio_set *bioset_create(unsigned int, unsigned int);
+// extern void bioset_free(struct bio_set *);
 
-#define bio_clone_fast(bio, gfp, bio_set) bio_clone(bio, gfp)
+// #define bio_clone_fast(bio, gfp, bio_set) bio_clone(bio, gfp)
 
 #ifndef DRBD_9_0
 extern struct bio *bio_alloc(struct block_device *bdev,
@@ -136,6 +141,8 @@ extern struct bio *bio_alloc_old(gfp_t, int);
 static inline int bioset_init(struct bio_set *bs, unsigned int size, unsigned int front_pad, int flags)
 {
 	bs->bio_pool = NULL;
+	bs->front_pad = front_pad;
+
 	return 0;
 }
 
