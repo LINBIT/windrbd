@@ -7,7 +7,7 @@
 #include <net/genetlink.h>
 
 #ifdef DRBD_9_3
-#include <linux/drbd_genl.h>	/* For DRBD_ADM_PRIMARY */
+#include <uapi/linux/drbd2.h>
 #endif
 
 const struct genl_family *the_windrbd_netlink_family;
@@ -755,6 +755,16 @@ static int windrbd_netlink_thread(void *context)
 	return 0;
 }
 
+bool is_role_change(int cmd)
+{
+#ifdef DRBD_9_3
+	return cmd == DRBD2_CMD_RESOURCE_PRIMARY ||
+	       cmd == DRBD2_CMD_RESOURCE_SECONDARY;
+#else
+	return cmd == DRBD_ADM_PRIMARY || cmd == DRBD_ADM_SECONDARY;
+#endif
+}
+
 int windrbd_process_netlink_packet(void *msg, size_t msg_size)
 {
 	struct nlmsghdr *nlh;
@@ -801,8 +811,7 @@ int windrbd_process_netlink_packet(void *msg, size_t msg_size)
 		/* Do not log PRIMARY/SECONDARY, DRBD reactor does this
 		 * every 5 seconds or so ... */
 	if ((op->flags & GENL_ADMIN_PERM &&
-	     cmd != DRBD_ADM_PRIMARY &&
-             cmd != DRBD_ADM_SECONDARY) ||
+            !is_role_change(cmd)) ||
 	    debug_printks_enabled)
 		printk(KERN_NOTICE "drbd cmd(%s:%u)\n", windrbd_genl_cmd_to_str(cmd), cmd);
 
