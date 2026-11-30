@@ -967,6 +967,7 @@ static int wsk_connect(struct socket *socket, struct sockaddr_unsized *vaddr, in
 		    ret == -EINTR ||		/* Signal was sent */
 		    ret == -ERESTARTSYS) {	/* Signal was sent */
 			IoCancelIrp(Irp);
+			wait_event(socket->connected_waitqueue, socket->is_connected);
 			IoFreeIrp(Irp);
 
 			return ret;
