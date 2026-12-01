@@ -23,11 +23,12 @@ build1.2:
 #  This is on our new location (as of 2026):
   image: registry.at.linbit.com/linbit-sds-for-windows-devenv
   rules:
-    - if: $CI_COMMIT_BRANCH == 'windrbd-1.2' || $CI_COMMIT_BRANCH == 'test-this-branch' || $CI_COMMIT_BRANCH == 'test-this-branch-with-drbd-9.3' || $CI_COMMIT_BRANCH == 'test-this-branch-with-diskless' || $CI_COMMIT_BRANCH == 'test-this-branch-with-connect5' || $CI_COMMIT_BRANCH == 'test-this-branch-cross-platform'
+    - if: $CI_COMMIT_BRANCH == 'windrbd-1.2' || $CI_COMMIT_BRANCH == 'test-this-branch' || $CI_COMMIT_BRANCH == 'test-this-branch-with-drbd-9.3' || $CI_COMMIT_BRANCH == 'test-this-branch-with-diskless' || $CI_COMMIT_BRANCH == 'test-this-branch-with-connect5' || $CI_COMMIT_BRANCH == 'test-this-branch-cross-platform' || $CI_COMMIT_BRANCH == 'test-this-branch-endurance' || $CI_COMMIT_BRANCH == 'test-this-branch-with-drbd-9.3-endurance'
   script:
     - |
       export PATH=/root/.zeranoe/mingw-w64/x86_64/bin:/root/.zeranoe/mingw-w64/cygwin-x86_64/bin:/root/.zeranoe/mingw-w64/i686/bin:$PATH
       if [ $CI_COMMIT_BRANCH == 'test-this-branch-with-drbd-9.3' ] ; then export DRBD=drbd-9.3 ; fi
+      if [ $CI_COMMIT_BRANCH == 'test-this-branch-with-drbd-9.3-endurance' ] ; then export DRBD=drbd-9.3 ; fi
       if [ $CI_COMMIT_BRANCH == 'test-this-branch-with-connect5' ] ; then export USE_CLANG=1 ; export DRBD=drbd-9.3 ; fi
       make package VERSION=windrbd-1.2-from-gitlab
     - |
