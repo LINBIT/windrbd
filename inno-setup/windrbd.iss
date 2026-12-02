@@ -321,7 +321,6 @@ Begin
 		SetWinDRBDStartTypeTo1;
 	end;
 
-	UmHelperWasStarted := MyStopService('windrbdumhelper');
 	LinstorSatelliteWasStarted := MyStopService('linstor-satellite');
 	DrbdReactorWasStarted := MyStopService('drbd-reactor');
 End;
@@ -445,6 +444,7 @@ begin
 	if not DriverIsRunning then begin
 		Log('Driver is not running not attempting to stop it.');
 		driverWasUnloaded := true;	{ TODO: better name }
+		UmHelperWasStarted := MyStopService('windrbdumhelper');
 		exit;
 	end;
 
@@ -457,6 +457,9 @@ begin
 	begin
 		MsgBox('Could not bring DRBD resources down', mbInformation, MB_OK);
 	end;
+
+	{ Keep the helper up for down, else every disconnect waits for the 10s helper timeout. It holds a handle on the driver, so stop it before unloading. }
+	UmHelperWasStarted := MyStopService('windrbdumhelper');
 
 	if not ExecWithLogging(ExpandConstant('{code:WinDRBDRootDir}\usr\sbin\windrbd.exe'), 'remove-bus-device windrbd.inf', ExpandConstant('{app}'), ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode, CommandOutput) then
 	begin
