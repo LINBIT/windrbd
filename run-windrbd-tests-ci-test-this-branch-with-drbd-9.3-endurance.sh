@@ -18,7 +18,7 @@ export LINBIT_CI_MAX_CPUS=5
 export VIRTER_TIME_SSH_PING_COUNT=600
 export VIRTER_TIME_SHUTDOWN_TIMEOUT=300s
 
-time ./virter/run-test.sh --variant=windows
+time ./virter/run-test.sh --variant=windows --set env.ENDURANCE_RUNTIME=$ENDURANCE_RUNTIME
 # time ./virter/run-test.sh --variant=windows --repeats=3
 
 ret=$?
