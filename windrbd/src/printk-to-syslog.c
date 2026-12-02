@@ -548,14 +548,12 @@ int _printk(const char *func, const char *fmt, ...)
 	 * DbgViewer to see them. Also those messages are displayed
 	 * on a remote kernel debugger (windbg) and on the ReactOS
 	 * console (if running in debug mode at least).
+	 * Update: All messages are (again) DPFLTR_ERROR_LEVEL, so
+	 * all messages should be visible in windbg.
 	 */
-/* TODO: KERN_ERR[1] but: see linux_loglevel_to_windows_severity() */
 	if (!no_windows_printk)
-		DbgPrintEx(DPFLTR_IHVDRIVER_ID,
-		   (level <= KERN_ERR[0]  ? DPFLTR_ERROR_LEVEL :
-		    level >= KERN_INFO[0] ? DPFLTR_INFO_LEVEL  :
-		    DPFLTR_WARNING_LEVEL),
-		    buffer);
+		DbgPrintEx(DPFLTR_IHVDRIVER_ID, DPFLTR_ERROR_LEVEL,
+		    "%s", buffer);
 
 /* TODO: this should go away again: */
 	/* Also write to serial port (COM2 as of this writing) */
@@ -572,19 +570,19 @@ int _printk(const char *func, const char *fmt, ...)
 		/* Include the trailing \0 */
 	len = len_ret+1;
 
-	if (len > RING_BUFFER_SIZE) {
-		s = buffer+len-RING_BUFFER_SIZE;
-		len = RING_BUFFER_SIZE;
+	if (len >= RING_BUFFER_SIZE) {
+		s = buffer+len-RING_BUFFER_SIZE+1;
+		len = RING_BUFFER_SIZE-1;
 	} else {
 		s = buffer;
 	}
 
 	spin_lock_irqsave(&ring_buffer_lock, flags);
-	if (len + ring_buffer_head > RING_BUFFER_SIZE) {
+	if (len + ring_buffer_head >= RING_BUFFER_SIZE) {
 		memcpy(ring_buffer + ring_buffer_head, s, RING_BUFFER_SIZE-ring_buffer_head);
 		len -= RING_BUFFER_SIZE-ring_buffer_head;
 		s += RING_BUFFER_SIZE-ring_buffer_head;
-		if (ring_buffer_tail > ring_buffer_head)
+		if (ring_buffer_tail > ring_buffer_head || ring_buffer_tail == 0)
 			ring_buffer_tail = 1;
 		ring_buffer_head = 0;
 	}
@@ -641,6 +639,7 @@ int _printk(const char *func, const char *fmt, ...)
 
 						ring_buffer_tail = last_tail;
 
+						in_printk = 0;
 						mutex_unlock(&send_mutex);
 						return 1;
 					} else
