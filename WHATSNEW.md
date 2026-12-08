@@ -1,3 +1,18 @@
+What's new in version 1.2.15
+----------------------------
+
+DRBD 9.3.5 /  DRBD 9.2.21 as replication engine
+
+81 DRBD9 tests run successfully
+
+About 20 DRBD fixes (to make the tests succeed)
+
+Also some WinDRBD fixes to make tests succeed (especially networking)
+
+Support "drbd2" netlink family
+
+Fixed spurious reading bootsector BSOD (introduced with 1.2.14)
+
 What's new in version 1.2.14
 ----------------------------
 
